@@ -11,7 +11,6 @@ export default defineConfig({
   publicDir: 'public',
   manifest: ({ browser }) => ({
     name: 'Sift',
-    version: '0.1.0',
     description:
       'Remove engagement-driven distractions and restore intentional browsing with deliberate unlock friction.',
     permissions: ['storage', 'alarms', 'declarativeNetRequestWithHostAccess'],

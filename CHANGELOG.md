@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-11-28
+
+### Added
+- Mascot visual identity across toolbar icons, popup, settings, blocked interstitial, and first-run onboarding page (`onboarding.html`), plus harmonized hand-drawn sketchbook light/dark theme.
+- Sidebar hiding for the YouTube Home button, modern Explore categories, and "More from YouTube" sections while preserving Subscriptions, You/History/Playlists, and Settings.
+- Optional YouTube Subscriptions controls: title-first emphasis, single-column list view, greying out videos watched >= 60%, hiding view counts under titles, and hiding collaboration uploads from other channels.
+- Optional Watch Page Metrics toggle to hide video view counts and like/dislike buttons while preserving upload date, Share, and Save.
+
 ## [0.1.0] - 2026-11-28
 
 ### Added
