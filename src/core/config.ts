@@ -49,9 +49,11 @@ const YOUTUBE_BOOLEAN_RESTRICTION_KEYS: Array<{
   { key: 'hideComments', label: 'Hide comments' },
   { key: 'hideLiveChat', label: 'Hide live chat' },
   { key: 'dimWatchedVideos', label: 'Grey out watched videos (>=60%)' },
-  { key: 'hideSubscriptionViewCounts', label: 'Hide view counts in Subscriptions' },
+  { key: 'hideSubscriptionViewCounts', label: 'Hide view counts across YouTube' },
   { key: 'hideCollabVideos', label: 'Hide collaboration videos in Subscriptions' },
   { key: 'hideWatchEngagement', label: 'Hide views and like/dislike on videos' },
+  { key: 'hideChannelStats', label: 'Hide channel subscriber and stat counts' },
+  { key: 'cleanSearchResults', label: 'Clean search results overview' },
 ];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -226,12 +228,34 @@ export function normalizeYouTubeConfig(raw: unknown): YouTubeSiteConfig {
       src.hideWatchEngagement,
       DEFAULT_YOUTUBE_CONFIG.hideWatchEngagement,
     ),
+    hideChannelStats: normalizeBoolean(
+      src.hideChannelStats,
+      DEFAULT_YOUTUBE_CONFIG.hideChannelStats,
+    ),
+    cleanSearchResults: normalizeBoolean(
+      src.cleanSearchResults,
+      DEFAULT_YOUTUBE_CONFIG.cleanSearchResults,
+    ),
   };
 }
 
 export function normalizeConfig(raw: unknown): SiftConfig {
   const src = isRecord(raw) ? raw : {};
   const rawSites = isRecord(src.sites) ? src.sites : {};
+  const isV1Migration = src.schemaVersion === 1;
+  const rawYoutube = isRecord(rawSites.youtube) ? rawSites.youtube : {};
+  const migratedYoutube = isV1Migration
+    ? {
+        ...rawYoutube,
+        subscriptionsTitleFirst: true,
+        dimWatchedVideos: true,
+        hideSubscriptionViewCounts: true,
+        hideCollabVideos: true,
+        hideWatchEngagement: true,
+        hideChannelStats: true,
+        cleanSearchResults: true,
+      }
+    : rawYoutube;
 
   const extraSites: Record<string, Record<string, unknown>> = {};
   for (const [siteId, value] of Object.entries(rawSites)) {
@@ -246,7 +270,7 @@ export function normalizeConfig(raw: unknown): SiftConfig {
     unlock: normalizeUnlockSettings(src.unlock),
     sites: {
       ...extraSites,
-      youtube: normalizeYouTubeConfig(rawSites.youtube),
+      youtube: normalizeYouTubeConfig(migratedYoutube),
     },
   };
 }

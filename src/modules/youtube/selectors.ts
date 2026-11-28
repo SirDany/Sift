@@ -205,6 +205,14 @@ export const YOUTUBE_SELECTORS = {
     'ytd-grid-video-renderer',
     'ytd-video-renderer',
   ],
+  feedCards: [
+    'ytd-rich-item-renderer',
+    'ytd-grid-video-renderer',
+    'ytd-video-renderer',
+    'yt-lockup-view-model',
+    'ytm-video-with-context-renderer',
+    'ytd-compact-video-renderer',
+  ],
 
   /**
    * Thumbnail watch-progress indicators used to dim videos watched >= 60%.
@@ -275,4 +283,42 @@ export const YOUTUBE_SELECTORS = {
     '#description-inner #info span',
     'ytm-slim-video-information-renderer span',
   ],
+
+  /**
+   * Search-page video descriptions (hidden when cleanSearchResults is enabled).
+   */
+  searchDescriptions: [
+    'ytd-search ytd-video-renderer .metadata-snippet-container',
+    'ytd-search ytd-video-renderer .metadata-snippet-container-one-line',
+    'ytd-search ytd-video-renderer .metadata-snippet-text',
+    'ytd-search ytd-video-renderer #description-text',
+    'ytd-search ytd-video-renderer yt-formatted-string.metadata-snippet-text',
+    'ytd-search yt-lockup-view-model .yt-lockup-metadata-view-model-wiz__description',
+    'ytd-search yt-lockup-view-model .ytLockupMetadataViewModelDescription',
+  ],
+
+  /**
+   * Direct channel popularity / subscriber count selectors across Watch, Search, and Channel headers.
+   * Deliberately excludes the About/Details modal (`ytd-about-channel-renderer`).
+   */
+  channelStatDirect: [
+    'ytd-watch-metadata #owner-sub-count',
+    '#owner #owner-sub-count',
+    'ytd-video-owner-renderer #owner-sub-count',
+    'ytd-grid-channel-renderer #subscriber-count',
+    'ytm-slim-owner-renderer .slim-owner-sub-count',
+    'ytd-c4-tabbed-header-renderer #subscriber-count',
+    'ytd-c4-tabbed-header-renderer #videos-count',
+    '#channel-header #subscriber-count',
+    '#channel-header #videos-count',
+  ],
+  channelHeaderMetadataContainers: [
+    'yt-page-header-renderer yt-content-metadata-view-model',
+    'yt-page-header-view-model yt-content-metadata-view-model',
+    'ytd-c4-tabbed-header-renderer #meta',
+    'ytd-channel-renderer',
+    'ytd-grid-channel-renderer',
+  ],
+  channelStatsExcludedAncestors:
+    'ytd-about-channel-renderer, tp-yt-paper-dialog, ytd-engagement-panel-section-list-renderer',
 } as const;

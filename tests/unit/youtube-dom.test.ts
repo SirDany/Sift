@@ -591,4 +591,204 @@ describe('YouTube DOM restrictions', () => {
     expect(document.getElementById('time-2')?.hasAttribute('data-sift-hidden')).toBe(false);
     expect(document.getElementById('title-2')?.hasAttribute('data-sift-hidden')).toBe(false);
   });
+
+  it('hides exact 2026 YouTube ytContentMetadataViewModel view counter while keeping channel, verified icon, and time', () => {
+    document.body.innerHTML = `
+      <div class="ytLockupMetadataViewModelTextContainer">
+        <h3 class="ytLockupMetadataViewModelHeadingReset" title="I Woke Up at 5am for Japan's Biggest Morning Market">
+          <a href="/watch?v=g-gIX8qD8Xc&amp;t=13s" class="ytLockupMetadataViewModelTitle" aria-label="I Woke Up at 5am for Japan's Biggest Morning Market 18 minutes">
+            <span class="ytAttributedStringHost ytAttributedStringWhiteSpacePreWrap" dir="auto" role="text">I Woke Up at 5am for Japan's Biggest Morning Market</span>
+          </a>
+        </h3>
+        <div class="ytLockupMetadataViewModelMetadata">
+          <yt-content-metadata-view-model class="ytContentMetadataViewModelHost ytContentMetadataViewModelMediumText">
+            <div class="ytContentMetadataViewModelMetadataRow" role="group">
+              <span class="ytAttributedStringHost ytContentMetadataViewModelMetadataText ytAttributedStringWhiteSpacePreWrap ytAttributedStringLinkInheritColor" dir="auto">
+                <span dir="auto" style="font-weight: 400;">
+                  <a id="exact-channel" class="ytAttributedStringLink ytAttributedStringLinkCallToActionColor ytAttributedStringLinkInheritColor" href="/@AbroadinJapan" tabindex="0">Abroad in Japan</a>
+                </span>
+              </span>
+              <span id="exact-verified" class="ytIconWrapperHost ytContentMetadataViewModelIcon" aria-label="Verified" style="width: 14px; height: 14px;">
+                <span class="yt-icon-shape ytSpecIconShapeHost"><div><svg></svg></div></span>
+              </span>
+              <span id="exact-delim-1" aria-hidden="true" class="ytContentMetadataViewModelDelimiter"> </span>
+              <span id="exact-leading-icon" class="ytIconWrapperHost ytContentMetadataViewModelLeadingIcon" style="width: 12px; height: 12px;">
+                <span class="yt-icon-shape ytSpecIconShapeHost"><div><svg></svg></div></span>
+              </span>
+              <span id="exact-views" class="ytAttributedStringHost ytContentMetadataViewModelMetadataText ytAttributedStringWhiteSpacePreWrap ytAttributedStringLinkInheritColor" dir="auto" aria-label="68 thousand views" role="text">68K</span>
+              <span id="exact-delim-2" aria-hidden="true" class="ytContentMetadataViewModelDelimiter"> </span>
+              <span id="exact-time" class="ytAttributedStringHost ytContentMetadataViewModelMetadataText ytContentMetadataViewModelMetadataTextLastPart ytAttributedStringWhiteSpacePreWrap ytAttributedStringLinkInheritColor" dir="auto" aria-label="3 hours ago" role="text">3h ago</span>
+            </div>
+          </yt-content-metadata-view-model>
+        </div>
+      </div>
+    `;
+
+    const cfg = applyConfigPatch(normalizeConfig(undefined), {
+      sites: { youtube: { hideSubscriptionViewCounts: true } },
+    });
+    const effective = computeEffectiveState(
+      cfg,
+      { pendingChallenge: null, activeUnlocks: [] },
+      now,
+    );
+
+    applyYouTubeDomRestrictions(
+      document,
+      new URL('https://www.youtube.com/feed/subscriptions'),
+      effective,
+    );
+
+    expect(
+      document.getElementById('exact-leading-icon')?.getAttribute('data-sift-hidden'),
+    ).toBe('true');
+    expect((document.getElementById('exact-views') as HTMLElement | null)?.style.display).toBe(
+      'none',
+    );
+    expect(document.getElementById('exact-views')?.getAttribute('data-sift-hidden')).toBe(
+      'true',
+    );
+    expect(document.getElementById('exact-delim-2')?.getAttribute('data-sift-hidden')).toBe(
+      'true',
+    );
+
+    expect(document.getElementById('exact-channel')?.hasAttribute('data-sift-hidden')).toBe(
+      false,
+    );
+    expect(document.getElementById('exact-verified')?.hasAttribute('data-sift-hidden')).toBe(
+      false,
+    );
+    expect(document.getElementById('exact-time')?.hasAttribute('data-sift-hidden')).toBe(
+      false,
+    );
+  });
+
+  it('hides view counts globally across Watch #related, Search results, and Channel pages and cleans Search descriptions', () => {
+    document.body.innerHTML = `
+      <div id="secondary">
+        <div id="related">
+          <yt-lockup-view-model>
+            <yt-lockup-metadata-view-model>
+              <yt-content-metadata-view-model>
+                <div class="ytContentMetadataViewModelMetadataRow">
+                  <span id="rel-chan">Channel</span>
+                  <span id="rel-icon" class="ytContentMetadataViewModelLeadingIcon"><svg></svg></span>
+                  <span id="rel-views" aria-label="68 thousand views">68K</span>
+                  <span id="rel-time">3h ago</span>
+                </div>
+              </yt-content-metadata-view-model>
+            </yt-lockup-metadata-view-model>
+          </yt-lockup-view-model>
+        </div>
+      </div>
+
+      <ytd-search>
+        <ytd-video-renderer id="search-card-watched">
+          <ytd-thumbnail-overlay-resume-playback-renderer>
+            <div id="progress" style="width: 75%"></div>
+          </ytd-thumbnail-overlay-resume-playback-renderer>
+          <div id="metadata-line">
+            <span id="search-views">210K views</span>
+            <span id="search-date">1 day ago</span>
+          </div>
+          <div class="metadata-snippet-container" id="search-desc">Clickbait summary text</div>
+        </ytd-video-renderer>
+      </ytd-search>
+    `;
+
+    const cfg = normalizeConfig(undefined);
+    const effective = computeEffectiveState(
+      cfg,
+      { pendingChallenge: null, activeUnlocks: [] },
+      now,
+    );
+
+    applyYouTubeDomRestrictions(
+      document,
+      new URL('https://www.youtube.com/watch?v=abc'),
+      effective,
+    );
+    expect(document.getElementById('rel-views')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(document.getElementById('rel-icon')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(document.getElementById('rel-time')?.hasAttribute('data-sift-hidden')).toBe(false);
+
+    applyYouTubeDomRestrictions(
+      document,
+      new URL('https://www.youtube.com/results?search_query=test'),
+      effective,
+    );
+    expect(document.getElementById('search-views')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(document.getElementById('search-date')?.hasAttribute('data-sift-hidden')).toBe(false);
+    expect(document.getElementById('search-desc')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(
+      document.getElementById('search-card-watched')?.getAttribute('data-sift-watched-dimmed'),
+    ).toBe('true');
+  });
+
+  it('hides channel subscriber and stat counts everywhere except the About/Details modal', () => {
+    document.body.innerHTML = `
+      <ytd-watch-metadata>
+        <div id="owner">
+          <ytd-video-owner-renderer>
+            <ytd-channel-name><a id="owner-name" href="/@creator">Creator</a></ytd-channel-name>
+            <div id="owner-sub-count">1.4M subscribers</div>
+          </ytd-video-owner-renderer>
+        </div>
+      </ytd-watch-metadata>
+
+      <ytd-channel-renderer>
+        <span id="subscribers">900K subscribers</span>
+        <span id="metadata-separator">•</span>
+        <span id="video-count">320 videos</span>
+      </ytd-channel-renderer>
+
+      <yt-page-header-renderer>
+        <yt-content-metadata-view-model>
+          <div>
+            <span id="header-handle">@creator</span>
+            <span id="header-sep-1">•</span>
+            <span id="header-subs">1.4M subscribers</span>
+            <span id="header-sep-2">•</span>
+            <span id="header-videos">320 videos</span>
+          </div>
+        </yt-content-metadata-view-model>
+      </yt-page-header-renderer>
+
+      <tp-yt-paper-dialog>
+        <ytd-about-channel-renderer>
+          <span id="about-subs">1.4M subscribers</span>
+          <span id="about-views">500M views</span>
+        </ytd-about-channel-renderer>
+      </tp-yt-paper-dialog>
+    `;
+
+    const cfg = normalizeConfig(undefined);
+    const effective = computeEffectiveState(
+      cfg,
+      { pendingChallenge: null, activeUnlocks: [] },
+      now,
+    );
+
+    applyYouTubeDomRestrictions(
+      document,
+      new URL('https://www.youtube.com/@creator'),
+      effective,
+    );
+
+    expect(document.getElementById('owner-name')?.hasAttribute('data-sift-hidden')).toBe(false);
+    expect(document.getElementById('owner-sub-count')?.getAttribute('data-sift-hidden')).toBe(
+      'true',
+    );
+    expect(document.getElementById('subscribers')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(document.getElementById('video-count')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(document.getElementById('header-handle')?.hasAttribute('data-sift-hidden')).toBe(
+      false,
+    );
+    expect(document.getElementById('header-subs')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(document.getElementById('header-videos')?.getAttribute('data-sift-hidden')).toBe(
+      'true',
+    );
+    expect(document.getElementById('about-subs')?.hasAttribute('data-sift-hidden')).toBe(false);
+    expect(document.getElementById('about-views')?.hasAttribute('data-sift-hidden')).toBe(false);
+  });
 });

@@ -158,7 +158,7 @@ test.describe('Sift extension integration', () => {
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     await expect(popup.locator('#status-badge')).toHaveText('Active');
-    await expect(popup.locator('#restriction-count')).toContainText('10 / 10 active');
+    await expect(popup.locator('#restriction-count')).toContainText('16 / 16 active');
     await expect(popup.locator('#popup-mascot [data-sift-mascot="munching"]')).toBeVisible();
     await expect(popup.locator('#open-settings')).toBeVisible();
     // Ensure there is no quick disable switch in the popup
@@ -354,7 +354,7 @@ test.describe('Sift extension integration', () => {
     await expect(page.locator('#blocked-mascot [data-sift-mascot="feasting"]')).toBeVisible();
   });
 
-  test('applies optional Subscriptions layout, watched dimming, view hiding, collab filtering, and watch metrics toggles', async ({
+  test('applies default-on v0.3.0 metrics/layout rules, allows toggling List view freely, and cleans Search/Channel/Watch', async ({
     context,
     extensionId,
   }) => {
@@ -372,10 +372,14 @@ test.describe('Sift extension integration', () => {
                   <div id="progress" style="width: 65%"></div>
                 </ytd-thumbnail-overlay-resume-playback-renderer>
                 <ytd-channel-name><a href="/@subchannel">Sub Channel</a></ytd-channel-name>
-                <div id="metadata-line">
-                  <span class="inline-metadata-item" id="sub-views">99K views</span>
-                  <span class="inline-metadata-item" id="sub-date">3 hours ago</span>
-                </div>
+                <yt-content-metadata-view-model>
+                  <div class="ytContentMetadataViewModelMetadataRow" role="group">
+                    <span class="ytIconWrapperHost ytContentMetadataViewModelLeadingIcon" id="sub-leading-icon"><svg></svg></span>
+                    <span class="ytContentMetadataViewModelMetadataText" id="sub-views" aria-label="68 thousand views">68K</span>
+                    <span class="ytContentMetadataViewModelDelimiter" id="sub-delim"> </span>
+                    <span class="ytContentMetadataViewModelMetadataText" id="sub-date">3 hours ago</span>
+                  </div>
+                </yt-content-metadata-view-model>
               </ytd-rich-item-renderer>
 
               <ytd-rich-item-renderer id="unwatched-card">
@@ -404,6 +408,12 @@ test.describe('Sift extension integration', () => {
           body: htmlPage(
             `
             <ytd-watch-metadata>
+              <div id="owner">
+                <ytd-video-owner-renderer>
+                  <ytd-channel-name><a id="watch-owner-name" href="/@creator">Creator</a></ytd-channel-name>
+                  <div id="owner-sub-count">1.4M subscribers</div>
+                </ytd-video-owner-renderer>
+              </div>
               <div id="info">
                 <span id="watch-views">540K views</span>
                 <span id="watch-date">Nov 25, 2026</span>
@@ -411,8 +421,88 @@ test.describe('Sift extension integration', () => {
               <segmented-like-dislike-button-view-model id="watch-like-dislike">Like / Dislike</segmented-like-dislike-button-view-model>
               <button id="watch-share">Share</button>
             </ytd-watch-metadata>
+            <div id="secondary">
+              <div id="related">
+                <yt-lockup-view-model>
+                  <yt-content-metadata-view-model>
+                    <div class="ytContentMetadataViewModelMetadataRow">
+                      <span id="related-views" aria-label="19 thousand views">19K views</span>
+                      <span id="related-date">1 day ago</span>
+                    </div>
+                  </yt-content-metadata-view-model>
+                </yt-lockup-view-model>
+              </div>
+            </div>
             `,
             'Watch',
+          ),
+        });
+        return;
+      }
+
+      if (url.pathname === '/results') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'text/html',
+          body: htmlPage(
+            `
+            <ytd-search>
+              <ytd-item-section-renderer>
+                <div id="contents">
+                  <ytd-channel-renderer>
+                    <ytd-channel-name><a id="search-chan-name" href="/@creator">Creator</a></ytd-channel-name>
+                    <span id="search-chan-subs">850K subscribers</span>
+                  </ytd-channel-renderer>
+                  <ytd-video-renderer id="search-video-1">
+                    <div id="dismissible">
+                      <h3><a id="video-title" href="/watch?v=res1">Result Title</a></h3>
+                      <div id="metadata-line">
+                        <span id="search-views">120K views</span>
+                        <span id="search-date">2 weeks ago</span>
+                      </div>
+                      <div class="metadata-snippet-container" id="search-desc">Hidden description snippet</div>
+                    </div>
+                  </ytd-video-renderer>
+                </div>
+              </ytd-item-section-renderer>
+            </ytd-search>
+            `,
+            'Search - YouTube',
+          ),
+        });
+        return;
+      }
+
+      if (url.pathname === '/@creator') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'text/html',
+          body: htmlPage(
+            `
+            <ytd-browse page-subtype="channels">
+              <yt-page-header-renderer>
+                <yt-content-metadata-view-model>
+                  <div>
+                    <span id="chan-handle">@creator</span>
+                    <span id="chan-subs">1.4M subscribers</span>
+                    <span id="chan-videos">420 videos</span>
+                  </div>
+                </yt-content-metadata-view-model>
+              </yt-page-header-renderer>
+              <ytd-rich-item-renderer>
+                <div id="metadata-line">
+                  <span id="chan-video-views">45K views</span>
+                  <span id="chan-video-date">5 days ago</span>
+                </div>
+              </ytd-rich-item-renderer>
+              <tp-yt-paper-dialog>
+                <ytd-about-channel-renderer>
+                  <span id="about-modal-subs">1.4M subscribers</span>
+                </ytd-about-channel-renderer>
+              </tp-yt-paper-dialog>
+            </ytd-browse>
+            `,
+            'Creator - YouTube',
           ),
         });
         return;
@@ -424,25 +514,27 @@ test.describe('Sift extension integration', () => {
     const options = await context.newPage();
     await options.goto(`chrome-extension://${extensionId}/options.html`);
 
-    // Enable all 6 optional toggles (note: switches use CSS input + .slider span, so click via label or force/check)
+    // All new v0.3.0 switches start ON by default, except subscriptionsListView
     for (const key of [
       'subscriptionsTitleFirst',
-      'subscriptionsListView',
       'dimWatchedVideos',
       'hideSubscriptionViewCounts',
       'hideCollabVideos',
       'hideWatchEngagement',
+      'hideChannelStats',
+      'cleanSearchResults',
     ]) {
-      const toggle = options.locator(`input[data-setting-key="${key}"]`);
-      const switchLabel = options.locator(`label.switch:has(input[data-setting-key="${key}"])`);
-      await switchLabel.scrollIntoViewIfNeeded();
-      await switchLabel.click();
-      await expect(toggle).toBeChecked();
+      await expect(options.locator(`input[data-setting-key="${key}"]`)).toBeChecked();
     }
+    await expect(
+      options.locator('input[data-setting-key="subscriptionsListView"]'),
+    ).not.toBeChecked();
 
-    // Pure layout toggles can also be switched back off immediately with zero challenge
+    // Pure layout toggle (List View) switches ON -> OFF -> ON immediately with zero challenge
     const listSwitch = options.locator('label.switch:has(input[data-setting-key="subscriptionsListView"])');
     await listSwitch.scrollIntoViewIfNeeded();
+    await listSwitch.click();
+    await expect(options.locator('input[data-setting-key="subscriptionsListView"]')).toBeChecked();
     await listSwitch.click();
     await expect(options.locator('input[data-setting-key="subscriptionsListView"]')).not.toBeChecked();
     await expect(options.locator('#challenge-banner')).toBeHidden();
@@ -459,6 +551,7 @@ test.describe('Sift extension integration', () => {
       'data-sift-watched-dimmed',
       'true',
     );
+    await expect(page.locator('#sub-leading-icon')).toBeHidden();
     await expect(page.locator('#sub-views')).toBeHidden();
     await expect(page.locator('#sub-date')).toBeVisible();
     await expect(page.locator('#collab-card')).toBeHidden();
@@ -467,7 +560,28 @@ test.describe('Sift extension integration', () => {
     await page.goto(`${YT_BASE}/watch?v=test123`);
     await expect(page.locator('#watch-views')).toBeHidden();
     await expect(page.locator('#watch-like-dislike')).toBeHidden();
+    await expect(page.locator('#owner-sub-count')).toBeHidden();
+    await expect(page.locator('#related-views')).toBeHidden();
+    await expect(page.locator('#watch-owner-name')).toBeVisible();
     await expect(page.locator('#watch-date')).toBeVisible();
     await expect(page.locator('#watch-share')).toBeVisible();
+    await expect(page.locator('#related-date')).toBeVisible();
+
+    await page.goto(`${YT_BASE}/results?search_query=test`);
+    await expect(page.locator('html')).toHaveAttribute('data-sift-yt-clean-search', 'true');
+    await expect(page.locator('#search-views')).toBeHidden();
+    await expect(page.locator('#search-desc')).toBeHidden();
+    await expect(page.locator('#search-chan-subs')).toBeHidden();
+    await expect(page.locator('#search-chan-name')).toBeVisible();
+    await expect(page.locator('#search-date')).toBeVisible();
+
+    await page.goto(`${YT_BASE}/@creator`);
+    await expect(page.locator('html')).toHaveAttribute('data-sift-yt-page', 'channel');
+    await expect(page.locator('#chan-subs')).toBeHidden();
+    await expect(page.locator('#chan-videos')).toBeHidden();
+    await expect(page.locator('#chan-video-views')).toBeHidden();
+    await expect(page.locator('#chan-handle')).toBeVisible();
+    await expect(page.locator('#chan-video-date')).toBeVisible();
+    await expect(page.locator('#about-modal-subs')).toBeVisible();
   });
 });

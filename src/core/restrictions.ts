@@ -24,6 +24,8 @@ export const YOUTUBE_RESTRICTION_KEYS = {
   hideSubscriptionViewCounts: 'youtube.hideSubscriptionViewCounts',
   hideCollabVideos: 'youtube.hideCollabVideos',
   hideWatchEngagement: 'youtube.hideWatchEngagement',
+  hideChannelStats: 'youtube.hideChannelStats',
+  cleanSearchResults: 'youtube.cleanSearchResults',
 } as const;
 
 export const RESTRICTION_LABELS: Record<string, string> = {
@@ -42,9 +44,11 @@ export const RESTRICTION_LABELS: Record<string, string> = {
   [YOUTUBE_RESTRICTION_KEYS.hideComments]: 'Hide video comments',
   [YOUTUBE_RESTRICTION_KEYS.hideLiveChat]: 'Hide live chat',
   [YOUTUBE_RESTRICTION_KEYS.dimWatchedVideos]: 'Grey out watched videos (>=60%)',
-  [YOUTUBE_RESTRICTION_KEYS.hideSubscriptionViewCounts]: 'Hide view counts in Subscriptions',
+  [YOUTUBE_RESTRICTION_KEYS.hideSubscriptionViewCounts]: 'Hide view counts across YouTube',
   [YOUTUBE_RESTRICTION_KEYS.hideCollabVideos]: 'Hide collaboration videos in Subscriptions',
   [YOUTUBE_RESTRICTION_KEYS.hideWatchEngagement]: 'Hide video views and like/dislike',
+  [YOUTUBE_RESTRICTION_KEYS.hideChannelStats]: 'Hide channel subscriber and stat counts',
+  [YOUTUBE_RESTRICTION_KEYS.cleanSearchResults]: 'Clean search results overview',
 };
 
 export function getActiveUnlocks(
@@ -155,6 +159,14 @@ export function computeEffectiveState(
       YOUTUBE_RESTRICTION_KEYS.hideWatchEngagement,
       yt.hideWatchEngagement,
     ),
+    [YOUTUBE_RESTRICTION_KEYS.hideChannelStats]: resolveBool(
+      YOUTUBE_RESTRICTION_KEYS.hideChannelStats,
+      yt.hideChannelStats,
+    ),
+    [YOUTUBE_RESTRICTION_KEYS.cleanSearchResults]: resolveBool(
+      YOUTUBE_RESTRICTION_KEYS.cleanSearchResults,
+      yt.cleanSearchResults,
+    ),
   };
 
   const relatedUnlocked = isRestrictionTemporarilyUnlocked(
@@ -196,6 +208,8 @@ export function countActiveRestrictions(
     [YOUTUBE_RESTRICTION_KEYS.hideSubscriptionViewCounts, yt.hideSubscriptionViewCounts],
     [YOUTUBE_RESTRICTION_KEYS.hideCollabVideos, yt.hideCollabVideos],
     [YOUTUBE_RESTRICTION_KEYS.hideWatchEngagement, yt.hideWatchEngagement],
+    [YOUTUBE_RESTRICTION_KEYS.hideChannelStats, yt.hideChannelStats],
+    [YOUTUBE_RESTRICTION_KEYS.cleanSearchResults, yt.cleanSearchResults],
   ];
 
   let configured = 0;

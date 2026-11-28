@@ -58,14 +58,15 @@ export const YOUTUBE_GROUPS: RestrictionGroupDefinition[] = [
         key: 'subscriptionsTitleFirst',
         label: 'Emphasize titles over thumbnails',
         description:
-          'Makes video titles larger and places them ahead of a softened, smaller thumbnail.',
+          'Makes video titles larger and places them ahead of a softened, smaller thumbnail across Subscriptions, Search, and Channel pages.',
         kind: 'boolean',
         optional: true,
       },
       {
         key: 'subscriptionsListView',
-        label: 'Show Subscriptions as a list',
-        description: 'Switches the Subscriptions grid overview into a single-column list.',
+        label: 'Show video feeds as a list',
+        description:
+          'Switches Subscriptions, Search, and Channel overviews into a single-column list instead of a grid.',
         kind: 'boolean',
         optional: true,
       },
@@ -73,15 +74,17 @@ export const YOUTUBE_GROUPS: RestrictionGroupDefinition[] = [
         key: 'dimWatchedVideos',
         restrictionId: YOUTUBE_RESTRICTION_KEYS.dimWatchedVideos,
         label: 'Grey out videos watched 60% or more',
-        description: 'Dims videos in Subscriptions whose progress bar is at least 60%.',
+        description:
+          'Dims videos watched at least 60% across Subscriptions, Search, and Channel overviews.',
         kind: 'boolean',
         optional: true,
       },
       {
         key: 'hideSubscriptionViewCounts',
         restrictionId: YOUTUBE_RESTRICTION_KEYS.hideSubscriptionViewCounts,
-        label: 'Hide view counts under titles',
-        description: 'Removes view counts from Subscriptions cards while keeping upload dates.',
+        label: 'Hide video view counts across YouTube',
+        description:
+          'Removes view counts from video cards across Subscriptions, Search, Channel pages, and Watch recommendations while keeping upload dates.',
         kind: 'boolean',
         optional: true,
       },
@@ -179,6 +182,15 @@ export const YOUTUBE_GROUPS: RestrictionGroupDefinition[] = [
         description: 'Always allowed so you can look up specific videos intentionally.',
         kind: 'info',
       },
+      {
+        key: 'cleanSearchResults',
+        restrictionId: YOUTUBE_RESTRICTION_KEYS.cleanSearchResults,
+        label: 'Clean search results overview',
+        description:
+          'Displays search results in the same clean Grid or List overview as Subscriptions without video descriptions or view counts.',
+        kind: 'boolean',
+        optional: true,
+      },
     ],
   },
   {
@@ -239,8 +251,9 @@ export const YOUTUBE_GROUPS: RestrictionGroupDefinition[] = [
   },
   {
     id: 'watchMetrics',
-    title: 'Watch Page Metrics',
-    description: 'Optional distraction control for social proof counters on video pages.',
+    title: 'Metrics & Channel Popularity',
+    description:
+      'Hide engagement numbers and channel popularity stats so videos are evaluated without social proof.',
     settings: [
       {
         key: 'hideWatchEngagement',
@@ -248,6 +261,15 @@ export const YOUTUBE_GROUPS: RestrictionGroupDefinition[] = [
         label: 'Hide video view count and like/dislike buttons',
         description:
           'Removes view counts and thumbs up/down buttons on watch pages while keeping upload date, Share, and Save.',
+        kind: 'boolean',
+        optional: true,
+      },
+      {
+        key: 'hideChannelStats',
+        restrictionId: YOUTUBE_RESTRICTION_KEYS.hideChannelStats,
+        label: 'Hide channel subscriber and stat counts',
+        description:
+          'Hides subscriber counts under channel names, search channel cards, and channel overview headers while keeping the About/Details panel intact.',
         kind: 'boolean',
         optional: true,
       },

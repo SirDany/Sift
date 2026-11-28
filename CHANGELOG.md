@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-11-28
+
+### Added
+- Global view-count hiding across Subscriptions, Search results, Channel overviews, and Watch-page recommendations (`#related`), reinforced with inline `display: none !important` and `<style>` end-of-`<head>` placement so YouTube's stylesheets never win the cascade.
+- Channel popularity stat hiding (`hideChannelStats`) across Watch-page owner subscriber counts (`#owner-sub-count`), Search channel cards, and Channel overview headers while preserving the explicit Channel About/Details modal.
+- Unified clean Search results overview (`cleanSearchResults`) matching Subscriptions Grid or List + Title-First layout without video descriptions or view counts, plus Title-First / List / watched-dimming support on Channel overview pages.
+- Schema v2 migration enabling intentional-consumption layout & de-metricizing defaults (`subscriptionsTitleFirst`, `dimWatchedVideos`, `hideSubscriptionViewCounts`, `hideCollabVideos`, `hideWatchEngagement`, `hideChannelStats`, `cleanSearchResults`) while keeping `subscriptionsListView` off by default.
+
+## [0.2.3] - 2026-11-28
+
+### Fixed
+- Added direct CSS and DOM handling for YouTube's 2026 `ytContentMetadataViewModel` view counters (`.ytContentMetadataViewModelLeadingIcon`, `.ytContentMetadataViewModelMetadataText`, `.ytContentMetadataViewModelDelimiter`, and spelled-out `aria-label` multipliers like `"68 thousand views"`), and updated Title-First CSS for `.ytLockupMetadataViewModelTitle`.
+
 ## [0.2.2] - 2026-11-28
 
 ### Fixed

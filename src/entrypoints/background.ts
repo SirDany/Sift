@@ -4,6 +4,7 @@ import {
   applyConfigPatch,
   doesConfigChangeRequireFriction,
 } from '../core/config';
+import { CONFIG_SCHEMA_VERSION } from '../core/defaults';
 import type {
   RuntimeRequest,
   RuntimeResponse,
@@ -20,7 +21,12 @@ import {
   startChallenge,
 } from '../core/unlock';
 import { syncDnrRules } from '../navigation/dnr';
-import { loadState, saveState, subscribeStateChanges } from '../storage/store';
+import {
+  loadState,
+  saveState,
+  STORAGE_KEYS,
+  subscribeStateChanges,
+} from '../storage/store';
 
 const UNLOCK_EXPIRY_ALARM = 'sift:unlock-expiry';
 
@@ -61,10 +67,16 @@ function buildSnapshot(state: SiftPersistedState, now: number): StateSnapshot {
 
 async function reconcileAndSync(): Promise<StateSnapshot> {
   const now = Date.now();
+  const rawStorage = await browser.storage.local
+    .get(STORAGE_KEYS.config)
+    .catch(() => ({} as Record<string, unknown>));
+  const rawConfig = rawStorage[STORAGE_KEYS.config] as
+    | { schemaVersion?: unknown }
+    | undefined;
   const loaded = await loadState();
   const reconciled = reconcileUnlockState(loaded, now);
 
-  if (reconciled.changed) {
+  if (reconciled.changed || rawConfig?.schemaVersion !== CONFIG_SCHEMA_VERSION) {
     await saveState(reconciled.state);
   }
 

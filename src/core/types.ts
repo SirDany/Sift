@@ -33,6 +33,8 @@ export type YouTubeSiteConfig = {
   hideSubscriptionViewCounts: boolean;
   hideCollabVideos: boolean;
   hideWatchEngagement: boolean;
+  hideChannelStats: boolean;
+  cleanSearchResults: boolean;
 };
 
 export interface SiftSitesConfig {

@@ -17,16 +17,54 @@ describe('configuration management', () => {
   it('returns default configuration with all core restrictions enabled', () => {
     const cfg = normalizeConfig(undefined);
     expect(cfg).toEqual(DEFAULT_CONFIG);
+    expect(cfg.schemaVersion).toBe(2);
     expect(cfg.masterEnabled).toBe(true);
     expect(cfg.sites.youtube.redirectHomepage).toBe(true);
     expect(cfg.sites.youtube.blockShorts).toBe(true);
     expect(cfg.sites.youtube.blockPlayables).toBe(true);
     expect(cfg.sites.youtube.blockExplore).toBe(true);
     expect(cfg.sites.youtube.disableAutoplay).toBe(true);
+    expect(cfg.sites.youtube.subscriptionsTitleFirst).toBe(true);
+    expect(cfg.sites.youtube.subscriptionsListView).toBe(false);
+    expect(cfg.sites.youtube.dimWatchedVideos).toBe(true);
+    expect(cfg.sites.youtube.hideSubscriptionViewCounts).toBe(true);
+    expect(cfg.sites.youtube.hideCollabVideos).toBe(true);
+    expect(cfg.sites.youtube.hideWatchEngagement).toBe(true);
+    expect(cfg.sites.youtube.hideChannelStats).toBe(true);
+    expect(cfg.sites.youtube.cleanSearchResults).toBe(true);
     expect(cfg.sites.youtube.relatedVideosMode).toBe('all');
     expect(cfg.unlock.countdownSeconds).toBe(60);
     expect(cfg.unlock.temporaryUnlockMinutes).toBe(15);
     expect(cfg.unlock.requireConfirmation).toBe(true);
+  });
+
+  it('migrates schemaVersion 1 configs to schemaVersion 2 with v0.3.0 defaults while preserving list view', () => {
+    const migrated = normalizeConfig({
+      schemaVersion: 1,
+      masterEnabled: true,
+      sites: {
+        youtube: {
+          subscriptionsTitleFirst: false,
+          subscriptionsListView: false,
+          dimWatchedVideos: false,
+          hideSubscriptionViewCounts: false,
+          hideCollabVideos: false,
+          hideWatchEngagement: false,
+          hideComments: true,
+        },
+      },
+    });
+
+    expect(migrated.schemaVersion).toBe(2);
+    expect(migrated.sites.youtube.subscriptionsListView).toBe(false);
+    expect(migrated.sites.youtube.subscriptionsTitleFirst).toBe(true);
+    expect(migrated.sites.youtube.dimWatchedVideos).toBe(true);
+    expect(migrated.sites.youtube.hideSubscriptionViewCounts).toBe(true);
+    expect(migrated.sites.youtube.hideCollabVideos).toBe(true);
+    expect(migrated.sites.youtube.hideWatchEngagement).toBe(true);
+    expect(migrated.sites.youtube.hideChannelStats).toBe(true);
+    expect(migrated.sites.youtube.cleanSearchResults).toBe(true);
+    expect(migrated.sites.youtube.hideComments).toBe(true);
   });
 
   it('clamps out-of-range unlock settings and handles malformed data safely', () => {
@@ -129,11 +167,6 @@ describe('configuration management', () => {
       sites: {
         youtube: {
           subscriptionsListView: true,
-          subscriptionsTitleFirst: true,
-          dimWatchedVideos: true,
-          hideSubscriptionViewCounts: true,
-          hideCollabVideos: true,
-          hideWatchEngagement: true,
         },
       },
     });
@@ -156,6 +189,8 @@ describe('configuration management', () => {
       'hideSubscriptionViewCounts',
       'hideCollabVideos',
       'hideWatchEngagement',
+      'hideChannelStats',
+      'cleanSearchResults',
     ] as const) {
       const relaxed = applyConfigPatch(enabledAll, {
         sites: { youtube: { [key]: false } },

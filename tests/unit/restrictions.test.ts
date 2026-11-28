@@ -24,8 +24,8 @@ describe('restriction state transitions', () => {
     expect(effective.restrictions[YOUTUBE_RESTRICTION_KEYS.hideComments]).toBe(false);
 
     const counts = countActiveRestrictions(persisted.config, effective);
-    expect(counts.configured).toBe(10);
-    expect(counts.active).toBe(10);
+    expect(counts.configured).toBe(16);
+    expect(counts.active).toBe(16);
     expect(counts.temporarilyUnlocked).toBe(0);
   });
 

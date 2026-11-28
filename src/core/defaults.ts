@@ -6,7 +6,7 @@ import type {
   YouTubeSiteConfig,
 } from './types';
 
-export const CONFIG_SCHEMA_VERSION = 1;
+export const CONFIG_SCHEMA_VERSION = 2;
 
 export const MIN_COUNTDOWN_SECONDS = 10;
 export const MAX_COUNTDOWN_SECONDS = 600;
@@ -37,12 +37,14 @@ export const DEFAULT_YOUTUBE_CONFIG: YouTubeSiteConfig = {
   hideEndScreens: true,
   hideComments: false,
   hideLiveChat: false,
-  subscriptionsTitleFirst: false,
+  subscriptionsTitleFirst: true,
   subscriptionsListView: false,
-  dimWatchedVideos: false,
-  hideSubscriptionViewCounts: false,
-  hideCollabVideos: false,
-  hideWatchEngagement: false,
+  dimWatchedVideos: true,
+  hideSubscriptionViewCounts: true,
+  hideCollabVideos: true,
+  hideWatchEngagement: true,
+  hideChannelStats: true,
+  cleanSearchResults: true,
 };
 
 export const DEFAULT_CONFIG: SiftConfig = {

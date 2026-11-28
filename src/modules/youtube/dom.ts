@@ -1,15 +1,17 @@
 import { YOUTUBE_RESTRICTION_KEYS } from '../../core/restrictions';
 import type { EffectiveState } from '../../core/types';
-import { isExplicitPlaylistUrl } from './routes';
+import { classifyYouTubeUrl, isExplicitPlaylistUrl } from './routes';
 import { YOUTUBE_SELECTORS } from './selectors';
 
 const HIDDEN_ATTR = 'data-sift-hidden';
 const HIDDEN_REASON_ATTR = 'data-sift-reason';
+const PREV_DISPLAY_ATTR = 'data-sift-prev-display';
+const PREV_DISPLAY_PRIORITY_ATTR = 'data-sift-prev-display-priority';
 const RELATED_FILTERED_ATTR = 'data-sift-related-filtered';
 const WATCHED_DIMMED_ATTR = 'data-sift-watched-dimmed';
 
 const VIEW_COUNT_TEXT_RE =
-  /^(?:[\d.,\s\u00a0\u202f]+(?:[kmb]|tsd\.?|mio\.?|mrd\.?|mil\.?|mln\.?|md\.?|mld\.?)?\s*(?:de\s+)?(?:views?|aufrufe?|vues?|vistas?|visualizzazioni|visualiza[çc][õo]es|weergaven|wy[śs]wietle[ńn]|watching|waiting|zuschauer|wartende)|no\s+views|keine\s+aufrufe|aucune\s+vue|sin\s+vistas)$/i;
+  /^(?:[\d.,\s\u00a0\u202f]+(?:[kmb]|thousand|million|billion|tausend|millionen|milliarden|mille|millions|millones|tsd\.?|mio\.?|mrd\.?|mil\.?|mln\.?|md\.?|mld\.?)?\s*(?:de\s+)?(?:views?|aufrufe?|vues?|vistas?|visualizzazioni|visualiza[çc][õo]es|weergaven|wy[śs]wietle[ńn]|watching|waiting|zuschauer|wartende)|no\s+views|keine\s+aufrufe|aucune\s+vue|sin\s+vistas)$/i;
 
 const COMPACT_VIEW_NUMBER_RE =
   /^\d[\d.,\s\u00a0\u202f]*(?:[kmb]|tsd\.?|mio\.?|mrd\.?|mil\.?|mln\.?|md\.?|mld\.?)?$/i;
@@ -20,7 +22,22 @@ const RELATIVE_TIME_HINT_RE =
 const COLLAB_BYLINE_TEXT_RE =
   /\b(?:and|und|et|y|e|en)\s+\d+\s+(?:more|others?|weitere[rn]?|autres?|m[aá]s|altri|meer)\b/i;
 
+const CHANNEL_STAT_TEXT_RE =
+  /^(?:[\d.,\s\u00a0\u202f]+(?:[kmb]|thousand|million|billion|tausend|millionen|milliarden|mille|millions|millones|tsd\.?|mio\.?|mrd\.?|mil\.?|mln\.?|md\.?|mld\.?)?\s*(?:de\s+)?(?:subscribers?|abonnenten|abonn[ée]s|suscriptores|iscritti|geabonneerden|subskrybent[oó]w|videos?|vid[ée]os|v[ií]deos|views?|aufrufe?|vues?|vistas?|visualizzazioni)|no\s+subscribers?|keine\s+abonnenten|aucun\s+abonn[ée]|sin\s+suscriptores)$/i;
+
 function markHidden(el: Element, reason: string): void {
+  if (!el.hasAttribute(HIDDEN_ATTR) && 'style' in el) {
+    const style = (el as HTMLElement).style;
+    const prevDisplay = style.getPropertyValue('display');
+    const prevPriority = style.getPropertyPriority('display');
+    if (prevDisplay) {
+      el.setAttribute(PREV_DISPLAY_ATTR, prevDisplay);
+      if (prevPriority) {
+        el.setAttribute(PREV_DISPLAY_PRIORITY_ATTR, prevPriority);
+      }
+    }
+    style.setProperty('display', 'none', 'important');
+  }
   el.setAttribute(HIDDEN_ATTR, 'true');
   el.setAttribute(HIDDEN_REASON_ATTR, reason);
 }
@@ -30,6 +47,18 @@ function clearHiddenByReason(doc: Document, reason: string): void {
   for (const el of elements) {
     el.removeAttribute(HIDDEN_ATTR);
     el.removeAttribute(HIDDEN_REASON_ATTR);
+    if ('style' in el) {
+      const style = (el as HTMLElement).style;
+      const prevDisplay = el.getAttribute(PREV_DISPLAY_ATTR);
+      const prevPriority = el.getAttribute(PREV_DISPLAY_PRIORITY_ATTR) ?? '';
+      if (prevDisplay) {
+        style.setProperty('display', prevDisplay, prevPriority);
+      } else {
+        style.removeProperty('display');
+      }
+      el.removeAttribute(PREV_DISPLAY_ATTR);
+      el.removeAttribute(PREV_DISPLAY_PRIORITY_ATTR);
+    }
   }
 }
 
@@ -294,15 +323,20 @@ export function enforceAutoplayDisabled(
 }
 
 function getSubscriptionsRoots(doc: Document): ParentNode[] {
-  const active = Array.from(
-    doc.querySelectorAll(`${YOUTUBE_SELECTORS.subscriptionsBrowse}:not([hidden])`),
-  );
-  return active.length > 0 ? active : [doc];
+  return [doc];
+}
+
+function isHiddenSubtree(el: Element): boolean {
+  return Boolean(el.closest('[hidden]'));
 }
 
 function isSubscriptionsPage(url: URL): boolean {
-  const path = url.pathname.toLowerCase();
-  return path === '/feed/subscriptions' || path.startsWith('/feed/subscriptions/');
+  return classifyYouTubeUrl(url) === 'subscriptions';
+}
+
+function isCardOverviewPage(url: URL): boolean {
+  const kind = classifyYouTubeUrl(url);
+  return kind === 'subscriptions' || kind === 'search' || kind === 'channel';
 }
 
 function parseWatchedPercent(el: Element): number | null {
@@ -322,18 +356,22 @@ function applyDimWatchedDom(doc: Document, url: URL, enabled: boolean): void {
   for (const el of doc.querySelectorAll(`[${WATCHED_DIMMED_ATTR}="true"]`)) {
     el.removeAttribute(WATCHED_DIMMED_ATTR);
   }
-  if (!enabled || !isSubscriptionsPage(url)) {
+  if (!enabled || !isCardOverviewPage(url)) {
     return;
   }
 
-  for (const root of getSubscriptionsRoots(doc)) {
-    for (const card of queryAllSafe(root, YOUTUBE_SELECTORS.subscriptionsCards)) {
-      for (const seg of queryAllSafe(card, YOUTUBE_SELECTORS.watchedProgressSegments)) {
-        const pct = parseWatchedPercent(seg);
-        if (pct !== null && pct >= 60) {
-          card.setAttribute(WATCHED_DIMMED_ATTR, 'true');
-          break;
-        }
+  for (const card of queryAllSafe(doc, YOUTUBE_SELECTORS.feedCards)) {
+    if (
+      isHiddenSubtree(card) ||
+      Boolean(card.closest(YOUTUBE_SELECTORS.channelStatsExcludedAncestors))
+    ) {
+      continue;
+    }
+    for (const seg of queryAllSafe(card, YOUTUBE_SELECTORS.watchedProgressSegments)) {
+      const pct = parseWatchedPercent(seg);
+      if (pct !== null && pct >= 60) {
+        card.setAttribute(WATCHED_DIMMED_ATTR, 'true');
+        break;
       }
     }
   }
@@ -342,6 +380,18 @@ function applyDimWatchedDom(doc: Document, url: URL, enabled: boolean): void {
 function isDelimiterElement(el: Element | null): el is Element {
   if (!el) {
     return false;
+  }
+  if (el.id === 'metadata-separator') {
+    return true;
+  }
+  const className = typeof el.className === 'string' ? el.className : '';
+  if (
+    el.classList?.contains('ytContentMetadataViewModelDelimiter') ||
+    el.classList?.contains('yt-content-metadata-view-model-wiz__delimiter') ||
+    className.includes('Delimiter') ||
+    className.includes('delimiter')
+  ) {
+    return true;
   }
   const text = el.textContent?.trim() ?? '';
   return text === '•' || text === '·';
@@ -358,7 +408,7 @@ function isWhitespaceOnlySpan(el: Element | null): el is Element {
 function isInsideExcludedMetadataContext(el: Element): boolean {
   return Boolean(
     el.closest(
-      '#video-title, #video-title-link, h3, ytd-channel-name, a[href^="/@"], a[href^="/channel/"], a[href^="/c/"], a[href^="/user/"], ytd-thumbnail, yt-thumbnail-view-model, ytd-thumbnail-overlay-time-status-renderer, badge-shape',
+      `#video-title, #video-title-link, h3, ytd-channel-name, a[href^="/@"], a[href^="/channel/"], a[href^="/c/"], a[href^="/user/"], ytd-thumbnail, yt-thumbnail-view-model, ytd-thumbnail-overlay-time-status-renderer, badge-shape, ${YOUTUBE_SELECTORS.channelStatsExcludedAncestors}`,
     ),
   );
 }
@@ -446,22 +496,44 @@ function hideElementAndAdjacentMarkers(
 
 function applySubscriptionViewCountDom(
   doc: Document,
-  url: URL,
+  _url: URL,
   enabled: boolean,
 ): void {
   clearHiddenByReason(doc, 'subs-views');
-  if (!enabled || !isSubscriptionsPage(url)) {
+  if (!enabled) {
     return;
   }
 
-  for (const root of getSubscriptionsRoots(doc)) {
-    for (const container of queryAllSafe(
-      root,
-      YOUTUBE_SELECTORS.subscriptionMetadataContainers,
+  const root = doc;
+  for (const container of queryAllSafe(
+    root,
+    YOUTUBE_SELECTORS.subscriptionMetadataContainers,
+  )) {
+    if (isHiddenSubtree(container) || isInsideExcludedMetadataContext(container)) {
+      continue;
+    }
+
+    // Pass 0: Leading view-count icon + adjacent count in modern ytContentMetadataViewModel.
+    for (const leadingIcon of container.querySelectorAll(
+      '.ytContentMetadataViewModelLeadingIcon, .yt-content-metadata-view-model-wiz__leading-icon',
     )) {
-      if (isInsideExcludedMetadataContext(container)) {
+      if (isHiddenSubtree(leadingIcon) || isInsideExcludedMetadataContext(leadingIcon)) {
         continue;
       }
+      markHidden(leadingIcon, 'subs-views');
+      const nextTextEl = leadingIcon.nextElementSibling;
+      if (nextTextEl) {
+        const nextText = nextTextEl.textContent?.trim() ?? '';
+        const nextLabel = nextTextEl.getAttribute('aria-label')?.trim() ?? '';
+        if (
+          (nextLabel && VIEW_COUNT_TEXT_RE.test(nextLabel)) ||
+          (nextText &&
+            (VIEW_COUNT_TEXT_RE.test(nextText) || COMPACT_VIEW_NUMBER_RE.test(nextText)))
+        ) {
+          hideElementAndAdjacentMarkers(nextTextEl, 'subs-views');
+        }
+      }
+    }
 
       // Pass 1: Elements carrying explicit view-count aria-labels (e.g. "65K views").
       for (const labeled of container.querySelectorAll('[aria-label]')) {
@@ -521,20 +593,23 @@ function applySubscriptionViewCountDom(
         const target = getOutermostSameTextContainer(item, text, container);
         hideElementAndAdjacentMarkers(target, 'subs-views');
       }
-    }
+  }
 
-    // Fallback pass for standalone `#metadata-line` items outside the standard containers.
-    for (const item of queryAllSafe(root, YOUTUBE_SELECTORS.subscriptionMetadataItems)) {
-      if (item.hasAttribute(HIDDEN_ATTR) || isInsideExcludedMetadataContext(item)) {
-        continue;
-      }
-      const text = item.textContent?.trim() ?? '';
-      if (!text || !VIEW_COUNT_TEXT_RE.test(text)) {
-        continue;
-      }
-      const target = getOutermostSameTextContainer(item, text);
-      hideElementAndAdjacentMarkers(target, 'subs-views');
+  // Fallback pass for standalone `#metadata-line` items outside the standard containers.
+  for (const item of queryAllSafe(root, YOUTUBE_SELECTORS.subscriptionMetadataItems)) {
+    if (
+      item.hasAttribute(HIDDEN_ATTR) ||
+      isHiddenSubtree(item) ||
+      isInsideExcludedMetadataContext(item)
+    ) {
+      continue;
     }
+    const text = item.textContent?.trim() ?? '';
+    if (!text || !VIEW_COUNT_TEXT_RE.test(text)) {
+      continue;
+    }
+    const target = getOutermostSameTextContainer(item, text);
+    hideElementAndAdjacentMarkers(target, 'subs-views');
   }
 }
 
@@ -546,6 +621,9 @@ function applyCollabFilterDom(doc: Document, url: URL, enabled: boolean): void {
 
   for (const root of getSubscriptionsRoots(doc)) {
     for (const card of queryAllSafe(root, YOUTUBE_SELECTORS.subscriptionsCards)) {
+      if (isHiddenSubtree(card)) {
+        continue;
+      }
       // Signal 1: Avatar stack rendered for co-uploaded / collaboration videos.
       const hasAvatarStack =
         queryAllSafe(card, YOUTUBE_SELECTORS.collabAvatarStacks).length > 0 ||
@@ -615,6 +693,62 @@ function applyWatchEngagementDom(doc: Document, url: URL, enabled: boolean): voi
   }
 }
 
+function applyChannelStatsDom(doc: Document, _url: URL, enabled: boolean): void {
+  clearHiddenByReason(doc, 'channel-stats');
+  if (!enabled) {
+    return;
+  }
+
+  for (const el of queryAllSafe(doc, YOUTUBE_SELECTORS.channelStatDirect)) {
+    if (isHiddenSubtree(el) || el.closest(YOUTUBE_SELECTORS.channelStatsExcludedAncestors)) {
+      continue;
+    }
+    hideElementAndAdjacentMarkers(el, 'channel-stats', true);
+  }
+
+  for (const container of queryAllSafe(doc, YOUTUBE_SELECTORS.channelHeaderMetadataContainers)) {
+    if (
+      isHiddenSubtree(container) ||
+      container.closest(YOUTUBE_SELECTORS.channelStatsExcludedAncestors)
+    ) {
+      continue;
+    }
+
+    for (const item of container.querySelectorAll('span, yt-formatted-string, div')) {
+      if (
+        item.hasAttribute(HIDDEN_ATTR) ||
+        item.closest(`[${HIDDEN_ATTR}="true"]`) ||
+        item.closest(YOUTUBE_SELECTORS.channelStatsExcludedAncestors)
+      ) {
+        continue;
+      }
+      if (item.closest('a[href^="/@"], ytd-channel-name')) {
+        continue;
+      }
+      const text = item.textContent?.trim() ?? '';
+      const label = item.getAttribute('aria-label')?.trim() ?? '';
+      if (!CHANNEL_STAT_TEXT_RE.test(text) && (!label || !CHANNEL_STAT_TEXT_RE.test(label))) {
+        continue;
+      }
+      const target = text
+        ? getOutermostSameTextContainer(item, text, container)
+        : item;
+      hideElementAndAdjacentMarkers(target, 'channel-stats', true);
+    }
+  }
+}
+
+function applyCleanSearchDom(doc: Document, url: URL, enabled: boolean): void {
+  clearHiddenByReason(doc, 'search-desc');
+  if (!enabled || classifyYouTubeUrl(url) !== 'search') {
+    return;
+  }
+
+  for (const el of queryAllSafe(doc, YOUTUBE_SELECTORS.searchDescriptions)) {
+    markHidden(el, 'search-desc');
+  }
+}
+
 export function applyYouTubeDomRestrictions(
   doc: Document,
   url: URL,
@@ -654,6 +788,16 @@ export function applyYouTubeDomRestrictions(
     doc,
     url,
     ytActive && Boolean(r[YOUTUBE_RESTRICTION_KEYS.hideWatchEngagement]),
+  );
+  applyChannelStatsDom(
+    doc,
+    url,
+    ytActive && Boolean(r[YOUTUBE_RESTRICTION_KEYS.hideChannelStats]),
+  );
+  applyCleanSearchDom(
+    doc,
+    url,
+    ytActive && Boolean(r[YOUTUBE_RESTRICTION_KEYS.cleanSearchResults]),
   );
 
   applyRelatedVideosFilter(
