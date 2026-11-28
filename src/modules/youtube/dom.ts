@@ -6,6 +6,13 @@ import { YOUTUBE_SELECTORS } from './selectors';
 const HIDDEN_ATTR = 'data-sift-hidden';
 const HIDDEN_REASON_ATTR = 'data-sift-reason';
 const RELATED_FILTERED_ATTR = 'data-sift-related-filtered';
+const WATCHED_DIMMED_ATTR = 'data-sift-watched-dimmed';
+
+const VIEW_COUNT_TEXT_RE =
+  /^(?:[\d.,\s\u00a0]+[kmbKMB]?\s+(?:views?|aufrufe?|vues?|vistas?|visualizzazioni|visualiza[çc][õo]es|weergaven|wy[śs]wietle[ńn]|watching|zuschauer)|no\s+views|keine\s+aufrufe|aucune\s+vue|sin\s+vistas)$/i;
+
+const COLLAB_BYLINE_TEXT_RE =
+  /\b(?:and|und|et|y|e|en)\s+\d+\s+(?:more|others?|weitere[rn]?|autres?|m[aá]s|altri|meer)\b/i;
 
 function markHidden(el: Element, reason: string): void {
   el.setAttribute(HIDDEN_ATTR, 'true');
@@ -280,6 +287,149 @@ export function enforceAutoplayDisabled(
   return false;
 }
 
+function getSubscriptionsRoot(doc: Document): ParentNode {
+  return doc.querySelector(YOUTUBE_SELECTORS.subscriptionsBrowse) ?? doc;
+}
+
+function isSubscriptionsPage(url: URL): boolean {
+  const path = url.pathname.toLowerCase();
+  return path === '/feed/subscriptions' || path.startsWith('/feed/subscriptions/');
+}
+
+function parseWatchedPercent(el: Element): number | null {
+  const inlineWidth =
+    (el as HTMLElement).style?.width ||
+    el.getAttribute('style')?.match(/width\s*:\s*([^;]+)/i)?.[1] ||
+    '';
+  const match = inlineWidth.trim().match(/^(\d+(?:\.\d+)?)%$/);
+  if (!match?.[1]) {
+    return null;
+  }
+  const value = Number(match[1]);
+  return Number.isFinite(value) ? value : null;
+}
+
+function applyDimWatchedDom(doc: Document, url: URL, enabled: boolean): void {
+  for (const el of doc.querySelectorAll(`[${WATCHED_DIMMED_ATTR}="true"]`)) {
+    el.removeAttribute(WATCHED_DIMMED_ATTR);
+  }
+  if (!enabled || !isSubscriptionsPage(url)) {
+    return;
+  }
+
+  const root = getSubscriptionsRoot(doc);
+  for (const card of queryAllSafe(root, YOUTUBE_SELECTORS.subscriptionsCards)) {
+    for (const seg of queryAllSafe(card, YOUTUBE_SELECTORS.watchedProgressSegments)) {
+      const pct = parseWatchedPercent(seg);
+      if (pct !== null && pct >= 60) {
+        card.setAttribute(WATCHED_DIMMED_ATTR, 'true');
+        break;
+      }
+    }
+  }
+}
+
+function isDelimiterSpan(el: Element | null): el is Element {
+  if (!el || el.tagName.toLowerCase() !== 'span') {
+    return false;
+  }
+  const text = el.textContent?.trim() ?? '';
+  return text === '•' || text === '·';
+}
+
+function applySubscriptionViewCountDom(
+  doc: Document,
+  url: URL,
+  enabled: boolean,
+): void {
+  clearHiddenByReason(doc, 'subs-views');
+  if (!enabled || !isSubscriptionsPage(url)) {
+    return;
+  }
+
+  const root = getSubscriptionsRoot(doc);
+  for (const item of queryAllSafe(root, YOUTUBE_SELECTORS.subscriptionMetadataItems)) {
+    const text = item.textContent?.trim() ?? '';
+    if (!text || !VIEW_COUNT_TEXT_RE.test(text)) {
+      continue;
+    }
+    markHidden(item, 'subs-views');
+    if (isDelimiterSpan(item.nextElementSibling)) {
+      markHidden(item.nextElementSibling, 'subs-views');
+    } else if (isDelimiterSpan(item.previousElementSibling)) {
+      markHidden(item.previousElementSibling, 'subs-views');
+    }
+  }
+}
+
+function applyCollabFilterDom(doc: Document, url: URL, enabled: boolean): void {
+  clearHiddenByReason(doc, 'collab');
+  if (!enabled || !isSubscriptionsPage(url)) {
+    return;
+  }
+
+  const root = getSubscriptionsRoot(doc);
+  for (const card of queryAllSafe(root, YOUTUBE_SELECTORS.subscriptionsCards)) {
+    // Signal 1: Avatar stack rendered for co-uploaded / collaboration videos.
+    const hasAvatarStack =
+      queryAllSafe(card, YOUTUBE_SELECTORS.collabAvatarStacks).length > 0 ||
+      card.querySelectorAll('yt-avatar-shape').length > 1;
+    if (hasAvatarStack) {
+      markHidden(card, 'collab');
+      continue;
+    }
+
+    // Signal 2 & 3: Multiple distinct channel links or explicit collaborator count wording in byline.
+    const distinctChannels = new Set<string>();
+    let hasExplicitCollabText = false;
+
+    for (const byline of queryAllSafe(card, YOUTUBE_SELECTORS.collabBylineContainers)) {
+      const text = byline.textContent?.trim() ?? '';
+      if (text && COLLAB_BYLINE_TEXT_RE.test(text)) {
+        hasExplicitCollabText = true;
+        break;
+      }
+      for (const link of byline.querySelectorAll('a[href]')) {
+        const ch = normalizeChannelIdentifier(link.getAttribute('href'));
+        if (ch) {
+          distinctChannels.add(ch);
+        }
+      }
+    }
+
+    if (hasExplicitCollabText || distinctChannels.size >= 2) {
+      markHidden(card, 'collab');
+    }
+  }
+}
+
+function applyWatchEngagementDom(doc: Document, url: URL, enabled: boolean): void {
+  clearHiddenByReason(doc, 'watch-engagement');
+  if (!enabled || url.pathname.toLowerCase() !== '/watch') {
+    return;
+  }
+
+  for (const el of queryAllSafe(doc, YOUTUBE_SELECTORS.watchLikeDislike)) {
+    markHidden(el, 'watch-engagement');
+  }
+
+  for (const el of queryAllSafe(doc, YOUTUBE_SELECTORS.watchViewCountDirect)) {
+    markHidden(el, 'watch-engagement');
+  }
+
+  for (const span of queryAllSafe(doc, YOUTUBE_SELECTORS.watchInfoTextSpans)) {
+    const text = span.textContent?.trim() ?? '';
+    if (text && VIEW_COUNT_TEXT_RE.test(text)) {
+      markHidden(span, 'watch-engagement');
+      if (isDelimiterSpan(span.nextElementSibling)) {
+        markHidden(span.nextElementSibling, 'watch-engagement');
+      } else if (isDelimiterSpan(span.previousElementSibling)) {
+        markHidden(span.previousElementSibling, 'watch-engagement');
+      }
+    }
+  }
+}
+
 export function applyYouTubeDomRestrictions(
   doc: Document,
   url: URL,
@@ -299,6 +449,26 @@ export function applyYouTubeDomRestrictions(
   applyMixesDom(
     doc,
     ytActive && Boolean(r[YOUTUBE_RESTRICTION_KEYS.hideRecommendationMixes]),
+  );
+  applyDimWatchedDom(
+    doc,
+    url,
+    ytActive && Boolean(r[YOUTUBE_RESTRICTION_KEYS.dimWatchedVideos]),
+  );
+  applySubscriptionViewCountDom(
+    doc,
+    url,
+    ytActive && Boolean(r[YOUTUBE_RESTRICTION_KEYS.hideSubscriptionViewCounts]),
+  );
+  applyCollabFilterDom(
+    doc,
+    url,
+    ytActive && Boolean(r[YOUTUBE_RESTRICTION_KEYS.hideCollabVideos]),
+  );
+  applyWatchEngagementDom(
+    doc,
+    url,
+    ytActive && Boolean(r[YOUTUBE_RESTRICTION_KEYS.hideWatchEngagement]),
   );
 
   applyRelatedVideosFilter(

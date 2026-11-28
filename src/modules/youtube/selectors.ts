@@ -195,4 +195,68 @@ export const YOUTUBE_SELECTORS = {
     'ytd-watch-metadata ytd-channel-name a[href]',
     '#owner ytd-channel-name a[href]',
   ],
+
+  /**
+   * Subscriptions browse container and video card renderers.
+   */
+  subscriptionsBrowse: 'ytd-browse[page-subtype="subscriptions"]',
+  subscriptionsCards: [
+    'ytd-rich-item-renderer',
+    'ytd-grid-video-renderer',
+    'ytd-video-renderer',
+  ],
+
+  /**
+   * Thumbnail watch-progress indicators used to dim videos watched >= 60%.
+   */
+  watchedProgressSegments: [
+    'ytd-thumbnail-overlay-resume-playback-renderer #progress',
+    'yt-thumbnail-overlay-progress-bar-view-model [style*="width"]',
+    '.ytThumbnailOverlayProgressBarHostWatchedProgressBarSegment',
+    '[class*="ProgressBarSegment"]',
+  ],
+
+  /**
+   * Metadata spans under subscription video titles (views, upload date, etc.).
+   */
+  subscriptionMetadataItems: [
+    '#metadata-line span.inline-metadata-item',
+    '.yt-content-metadata-view-model-wiz__metadata-row span',
+    '.ytContentMetadataViewModelMetadataRow span',
+  ],
+
+  /**
+   * Collaboration video indicators on subscription cards (avatar stacks and multi-channel bylines).
+   */
+  collabAvatarStacks: [
+    'yt-avatar-stack-view-model',
+    '[class*="avatar-stack"]',
+    '[class*="AvatarStack"]',
+  ],
+  collabBylineContainers: [
+    'ytd-channel-name',
+    '#byline-container',
+    '.yt-content-metadata-view-model-wiz__metadata-row:first-child',
+    '.ytContentMetadataViewModelMetadataRow:first-child',
+  ],
+
+  /**
+   * Watch-page engagement UI: segmented like/dislike buttons and view counters.
+   */
+  watchLikeDislike: [
+    'segmented-like-dislike-button-view-model',
+    'ytd-segmented-like-dislike-button-renderer',
+    'like-button-view-model',
+    'dislike-button-view-model',
+    'ytm-slim-video-action-bar-renderer segmented-like-dislike-button-view-model',
+  ],
+  watchViewCountDirect: [
+    'ytd-video-view-count-renderer',
+    '#count.ytd-video-primary-info-renderer',
+    '.view-count',
+  ],
+  watchInfoTextSpans: [
+    'ytd-watch-info-text #info span',
+    'ytd-watch-metadata #info span',
+  ],
 } as const;

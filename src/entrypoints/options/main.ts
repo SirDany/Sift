@@ -410,13 +410,17 @@ function renderSettingControl(
     input.checked = Boolean(ytConfig[key]);
     input.addEventListener('change', () => {
       const nextValue = input.checked;
-      // Revert visual toggle until friction completes if weakening.
-      if (!nextValue) {
-        input.checked = true;
-      }
-      void proposeConfigPatch({
+      const patch: PartialConfigPatch = {
         sites: { youtube: { [key]: nextValue } },
-      });
+      };
+      // Revert visual toggle until friction completes only when friction is actually required.
+      if (snapshot) {
+        const candidate = applyConfigPatch(snapshot.config, patch);
+        if (doesConfigChangeRequireFriction(snapshot.config, candidate).required) {
+          input.checked = !nextValue;
+        }
+      }
+      void proposeConfigPatch(patch);
     });
 
     const slider = document.createElement('span');
@@ -441,7 +445,7 @@ function renderSettingControl(
     select.value = ytConfig.relatedVideosMode;
     select.addEventListener('change', () => {
       const nextMode = select.value as RelatedVideosMode;
-      const prevMode = ytConfig.relatedVideosMode;
+      const prevMode = snapshot?.config.sites.youtube.relatedVideosMode ?? 'all';
       select.value = prevMode;
       void proposeConfigPatch({
         sites: { youtube: { relatedVideosMode: nextMode } },
@@ -469,19 +473,21 @@ function renderSettingControl(
   addBtn.textContent = 'Add Path';
 
   addBtn.addEventListener('click', () => {
+    const currentPaths = snapshot?.config.sites.youtube.blockedDiscoveryPaths ?? [];
     const sanitized = sanitizeDiscoveryPath(input.value);
     if (!sanitized) {
       showToast('Enter a valid discovery path (protected routes cannot be blocked).');
       return;
     }
-    if (ytConfig.blockedDiscoveryPaths.includes(sanitized)) {
+    if (currentPaths.includes(sanitized)) {
       input.value = '';
       return;
     }
+    input.value = '';
     void proposeConfigPatch({
       sites: {
         youtube: {
-          blockedDiscoveryPaths: [...ytConfig.blockedDiscoveryPaths, sanitized],
+          blockedDiscoveryPaths: [...currentPaths, sanitized],
         },
       },
     });
@@ -493,7 +499,15 @@ function renderSettingControl(
 
   const chips = document.createElement('div');
   chips.className = 'path-chips';
-  for (const pathItem of ytConfig.blockedDiscoveryPaths) {
+  chips.dataset.pathChips = meta.key;
+  renderPathChips(chips, ytConfig.blockedDiscoveryPaths);
+  container.appendChild(chips);
+  return container;
+}
+
+function renderPathChips(chipsEl: HTMLElement, paths: readonly string[]): void {
+  chipsEl.innerHTML = '';
+  for (const pathItem of paths) {
     const chip = document.createElement('span');
     chip.className = 'path-chip';
     chip.textContent = pathItem;
@@ -502,21 +516,45 @@ function renderSettingControl(
     removeBtn.setAttribute('aria-label', `Remove ${pathItem}`);
     removeBtn.textContent = '×';
     removeBtn.addEventListener('click', () => {
+      const currentPaths = snapshot?.config.sites.youtube.blockedDiscoveryPaths ?? [];
       void proposeConfigPatch({
         sites: {
           youtube: {
-            blockedDiscoveryPaths: ytConfig.blockedDiscoveryPaths.filter(
-              (p) => p !== pathItem,
-            ),
+            blockedDiscoveryPaths: currentPaths.filter((p) => p !== pathItem),
           },
         },
       });
     });
     chip.appendChild(removeBtn);
-    chips.appendChild(chip);
+    chipsEl.appendChild(chip);
   }
-  container.appendChild(chips);
-  return container;
+}
+
+function syncModulesInPlace(container: HTMLElement, ytConfig: YouTubeSiteConfig): void {
+  const modCheckbox = container.querySelector(
+    'input[data-module-enable="youtube"]',
+  ) as HTMLInputElement | null;
+  if (modCheckbox) {
+    modCheckbox.checked = ytConfig.enabled;
+  }
+
+  for (const input of container.querySelectorAll('input[data-setting-key]')) {
+    if (input instanceof HTMLInputElement) {
+      const key = input.dataset.settingKey as keyof YouTubeSiteConfig;
+      input.checked = Boolean(ytConfig[key]);
+    }
+  }
+
+  for (const select of container.querySelectorAll('select[data-setting-key]')) {
+    if (select instanceof HTMLSelectElement && select.dataset.settingKey === 'relatedVideosMode') {
+      select.value = ytConfig.relatedVideosMode;
+    }
+  }
+
+  const chipsEl = container.querySelector('[data-path-chips="blockedDiscoveryPaths"]');
+  if (chipsEl instanceof HTMLElement) {
+    renderPathChips(chipsEl, ytConfig.blockedDiscoveryPaths);
+  }
 }
 
 function renderModules(): void {
@@ -527,14 +565,17 @@ function renderModules(): void {
   if (!container) {
     return;
   }
-  container.innerHTML = '';
+  const ytConfig = snapshot.config.sites.youtube;
+
+  if (container.querySelector('[data-module-id]')) {
+    syncModulesInPlace(container, ytConfig);
+    return;
+  }
 
   for (const mod of getAllSiteModules()) {
     const moduleCard = document.createElement('article');
     moduleCard.className = 'card';
     moduleCard.dataset.moduleId = mod.id;
-
-    const ytConfig = snapshot.config.sites.youtube;
 
     const header = document.createElement('div');
     header.className = 'module-header';
@@ -553,6 +594,7 @@ function renderModules(): void {
     modSwitch.className = 'switch';
     const modCheckbox = document.createElement('input');
     modCheckbox.type = 'checkbox';
+    modCheckbox.dataset.moduleEnable = mod.id;
     modCheckbox.checked = ytConfig.enabled;
     modCheckbox.setAttribute('aria-label', `Enable ${mod.name} module`);
     modCheckbox.addEventListener('change', () => {
@@ -605,10 +647,19 @@ function renderModules(): void {
         note.className = 'preserved-note';
         note.textContent = group.preservedNote;
         groupCard.appendChild(note);
-      } else {
-        for (const setting of group.settings) {
-          groupCard.appendChild(renderSettingControl(setting, ytConfig));
+      }
+
+      let renderedControlCount = 0;
+      for (const setting of group.settings) {
+        if (setting.kind === 'info') {
+          continue;
         }
+        const ctrl = renderSettingControl(setting, ytConfig);
+        if (group.preservedNote && renderedControlCount === 0) {
+          ctrl.style.marginTop = '12px';
+        }
+        renderedControlCount += 1;
+        groupCard.appendChild(ctrl);
       }
 
       groupGrid.appendChild(groupCard);

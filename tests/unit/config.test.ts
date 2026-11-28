@@ -122,4 +122,45 @@ describe('configuration management', () => {
     expect(check.required).toBe(true);
     expect(check.purpose).toBe('modify-unlock-settings');
   });
+
+  it('allows toggling Subscriptions layout preferences freely while gating metric/filter disables', () => {
+    const base = normalizeConfig(undefined);
+    const enabledAll = applyConfigPatch(base, {
+      sites: {
+        youtube: {
+          subscriptionsListView: true,
+          subscriptionsTitleFirst: true,
+          dimWatchedVideos: true,
+          hideSubscriptionViewCounts: true,
+          hideCollabVideos: true,
+          hideWatchEngagement: true,
+        },
+      },
+    });
+    expect(doesConfigChangeRequireFriction(base, enabledAll).required).toBe(false);
+
+    // Layout toggles switch back off without friction
+    const layoutOff = applyConfigPatch(enabledAll, {
+      sites: {
+        youtube: {
+          subscriptionsListView: false,
+          subscriptionsTitleFirst: false,
+        },
+      },
+    });
+    expect(doesConfigChangeRequireFriction(enabledAll, layoutOff).required).toBe(false);
+
+    // Disabling metric/filter restrictions requires friction
+    for (const key of [
+      'dimWatchedVideos',
+      'hideSubscriptionViewCounts',
+      'hideCollabVideos',
+      'hideWatchEngagement',
+    ] as const) {
+      const relaxed = applyConfigPatch(enabledAll, {
+        sites: { youtube: { [key]: false } },
+      });
+      expect(doesConfigChangeRequireFriction(enabledAll, relaxed).required).toBe(true);
+    }
+  });
 });

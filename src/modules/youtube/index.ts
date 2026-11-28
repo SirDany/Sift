@@ -54,6 +54,46 @@ export const YOUTUBE_GROUPS: RestrictionGroupDefinition[] = [
         description: 'Always allowed and never reordered or filtered.',
         kind: 'info',
       },
+      {
+        key: 'subscriptionsTitleFirst',
+        label: 'Emphasize titles over thumbnails',
+        description:
+          'Makes video titles larger and places them ahead of a softened, smaller thumbnail.',
+        kind: 'boolean',
+        optional: true,
+      },
+      {
+        key: 'subscriptionsListView',
+        label: 'Show Subscriptions as a list',
+        description: 'Switches the Subscriptions grid overview into a single-column list.',
+        kind: 'boolean',
+        optional: true,
+      },
+      {
+        key: 'dimWatchedVideos',
+        restrictionId: YOUTUBE_RESTRICTION_KEYS.dimWatchedVideos,
+        label: 'Grey out videos watched 60% or more',
+        description: 'Dims videos in Subscriptions whose progress bar is at least 60%.',
+        kind: 'boolean',
+        optional: true,
+      },
+      {
+        key: 'hideSubscriptionViewCounts',
+        restrictionId: YOUTUBE_RESTRICTION_KEYS.hideSubscriptionViewCounts,
+        label: 'Hide view counts under titles',
+        description: 'Removes view counts from Subscriptions cards while keeping upload dates.',
+        kind: 'boolean',
+        optional: true,
+      },
+      {
+        key: 'hideCollabVideos',
+        restrictionId: YOUTUBE_RESTRICTION_KEYS.hideCollabVideos,
+        label: 'Hide collaboration videos from other channels',
+        description:
+          'Hides multi-channel collaboration uploads shown inside Subscriptions.',
+        kind: 'boolean',
+        optional: true,
+      },
     ],
   },
   {
@@ -194,6 +234,22 @@ export const YOUTUBE_GROUPS: RestrictionGroupDefinition[] = [
         label: 'Hide end-screen recommendations',
         description: 'Hides end-screen cards and up-next overlays inside the video player.',
         kind: 'boolean',
+      },
+    ],
+  },
+  {
+    id: 'watchMetrics',
+    title: 'Watch Page Metrics',
+    description: 'Optional distraction control for social proof counters on video pages.',
+    settings: [
+      {
+        key: 'hideWatchEngagement',
+        restrictionId: YOUTUBE_RESTRICTION_KEYS.hideWatchEngagement,
+        label: 'Hide video view count and like/dislike buttons',
+        description:
+          'Removes view counts and thumbs up/down buttons on watch pages while keeping upload date, Share, and Save.',
+        kind: 'boolean',
+        optional: true,
       },
     ],
   },

@@ -353,4 +353,121 @@ test.describe('Sift extension integration', () => {
     await expect(page.locator('#heading')).toContainText('Shorts');
     await expect(page.locator('#blocked-mascot [data-sift-mascot="feasting"]')).toBeVisible();
   });
+
+  test('applies optional Subscriptions layout, watched dimming, view hiding, collab filtering, and watch metrics toggles', async ({
+    context,
+    extensionId,
+  }) => {
+    await context.route(`${YT_BASE}/**`, async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname === '/feed/subscriptions') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'text/html',
+          body: htmlPage(
+            `
+            <ytd-browse page-subtype="subscriptions">
+              <ytd-rich-item-renderer id="watched-card">
+                <ytd-thumbnail-overlay-resume-playback-renderer>
+                  <div id="progress" style="width: 65%"></div>
+                </ytd-thumbnail-overlay-resume-playback-renderer>
+                <ytd-channel-name><a href="/@subchannel">Sub Channel</a></ytd-channel-name>
+                <div id="metadata-line">
+                  <span class="inline-metadata-item" id="sub-views">99K views</span>
+                  <span class="inline-metadata-item" id="sub-date">3 hours ago</span>
+                </div>
+              </ytd-rich-item-renderer>
+
+              <ytd-rich-item-renderer id="unwatched-card">
+                <ytd-thumbnail-overlay-resume-playback-renderer>
+                  <div id="progress" style="width: 30%"></div>
+                </ytd-thumbnail-overlay-resume-playback-renderer>
+                <ytd-channel-name><a href="/@subchannel">Sub Channel</a></ytd-channel-name>
+              </ytd-rich-item-renderer>
+
+              <ytd-rich-item-renderer id="collab-card">
+                <yt-avatar-stack-view-model></yt-avatar-stack-view-model>
+                <ytd-channel-name><a href="/@subchannel">Sub Channel</a></ytd-channel-name>
+              </ytd-rich-item-renderer>
+            </ytd-browse>
+            `,
+            'Subscriptions',
+          ),
+        });
+        return;
+      }
+
+      if (url.pathname === '/watch') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'text/html',
+          body: htmlPage(
+            `
+            <ytd-watch-metadata>
+              <div id="info">
+                <span id="watch-views">540K views</span>
+                <span id="watch-date">Nov 25, 2026</span>
+              </div>
+              <segmented-like-dislike-button-view-model id="watch-like-dislike">Like / Dislike</segmented-like-dislike-button-view-model>
+              <button id="watch-share">Share</button>
+            </ytd-watch-metadata>
+            `,
+            'Watch',
+          ),
+        });
+        return;
+      }
+
+      await route.fulfill({ status: 200, contentType: 'text/html', body: htmlPage('') });
+    });
+
+    const options = await context.newPage();
+    await options.goto(`chrome-extension://${extensionId}/options.html`);
+
+    // Enable all 6 optional toggles (note: switches use CSS input + .slider span, so click via label or force/check)
+    for (const key of [
+      'subscriptionsTitleFirst',
+      'subscriptionsListView',
+      'dimWatchedVideos',
+      'hideSubscriptionViewCounts',
+      'hideCollabVideos',
+      'hideWatchEngagement',
+    ]) {
+      const toggle = options.locator(`input[data-setting-key="${key}"]`);
+      const switchLabel = options.locator(`label.switch:has(input[data-setting-key="${key}"])`);
+      await switchLabel.scrollIntoViewIfNeeded();
+      await switchLabel.click();
+      await expect(toggle).toBeChecked();
+    }
+
+    // Pure layout toggles can also be switched back off immediately with zero challenge
+    const listSwitch = options.locator('label.switch:has(input[data-setting-key="subscriptionsListView"])');
+    await listSwitch.scrollIntoViewIfNeeded();
+    await listSwitch.click();
+    await expect(options.locator('input[data-setting-key="subscriptionsListView"]')).not.toBeChecked();
+    await expect(options.locator('#challenge-banner')).toBeHidden();
+    await listSwitch.click();
+    await expect(options.locator('input[data-setting-key="subscriptionsListView"]')).toBeChecked();
+
+    const page = await context.newPage();
+    await page.goto(`${YT_BASE}/feed/subscriptions`);
+
+    await expect(page.locator('html')).toHaveAttribute('data-sift-yt-subs-list', 'true');
+    await expect(page.locator('html')).toHaveAttribute('data-sift-yt-subs-title-first', 'true');
+    await expect(page.locator('#watched-card')).toHaveAttribute('data-sift-watched-dimmed', 'true');
+    await expect(page.locator('#unwatched-card')).not.toHaveAttribute(
+      'data-sift-watched-dimmed',
+      'true',
+    );
+    await expect(page.locator('#sub-views')).toBeHidden();
+    await expect(page.locator('#sub-date')).toBeVisible();
+    await expect(page.locator('#collab-card')).toBeHidden();
+    await expect(page.locator('#unwatched-card')).toBeVisible();
+
+    await page.goto(`${YT_BASE}/watch?v=test123`);
+    await expect(page.locator('#watch-views')).toBeHidden();
+    await expect(page.locator('#watch-like-dislike')).toBeHidden();
+    await expect(page.locator('#watch-date')).toBeVisible();
+    await expect(page.locator('#watch-share')).toBeVisible();
+  });
 });

@@ -14,6 +14,12 @@ export const ROOT_ATTRS = {
   hideLiveChat: 'data-sift-yt-hide-livechat',
   hideMixes: 'data-sift-yt-hide-mixes',
   relatedMode: 'data-sift-yt-related-mode',
+  subsTitleFirst: 'data-sift-yt-subs-title-first',
+  subsList: 'data-sift-yt-subs-list',
+  dimWatched: 'data-sift-yt-dim-watched',
+  hideSubsViews: 'data-sift-yt-hide-subs-views',
+  hideCollabs: 'data-sift-yt-hide-collabs',
+  hideWatchEngagement: 'data-sift-yt-hide-watch-engagement',
 } as const;
 
 export function buildYouTubeStylesheet(): string {
@@ -44,12 +50,27 @@ export function buildYouTubeStylesheet(): string {
   const liveChatSelectors = YOUTUBE_SELECTORS.liveChat.join(',\n');
   const mixSelectors = YOUTUBE_SELECTORS.mixDirect.join(',\n');
   const relatedSelectors = YOUTUBE_SELECTORS.relatedSidebar.join(',\n');
+  const watchEngagementSelectors = [
+    ...YOUTUBE_SELECTORS.watchLikeDislike,
+    ...YOUTUBE_SELECTORS.watchViewCountDirect,
+  ].join(',\n');
 
   return `
 /* Sift YouTube intentional-consumption rules */
 [data-sift-hidden="true"],
 [data-sift-related-filtered="true"] {
   display: none !important;
+}
+
+[data-sift-watched-dimmed="true"] {
+  opacity: 0.42 !important;
+  filter: grayscale(85%) !important;
+  transition: opacity 0.15s ease, filter 0.15s ease;
+}
+
+[data-sift-watched-dimmed="true"]:hover {
+  opacity: 0.78 !important;
+  filter: grayscale(25%) !important;
 }
 
 html[${ROOT_ATTRS.hideShorts}="true"] :is(${shortsSelectors}) {
@@ -82,6 +103,86 @@ html[${ROOT_ATTRS.hideMixes}="true"] :is(${mixSelectors}) {
 
 html[${ROOT_ATTRS.relatedMode}="hidden"] :is(${relatedSelectors}) {
   display: none !important;
+}
+
+html[${ROOT_ATTRS.hideWatchEngagement}="true"] :is(${watchEngagementSelectors}) {
+  display: none !important;
+}
+
+/* Subscriptions List View */
+html[${ROOT_ATTRS.subsList}="true"] ytd-browse[page-subtype="subscriptions"] ytd-rich-grid-renderer {
+  --ytd-rich-grid-items-per-row: 1 !important;
+  --ytd-rich-grid-item-max-width: 960px !important;
+}
+
+html[${ROOT_ATTRS.subsList}="true"] ytd-browse[page-subtype="subscriptions"] ytd-rich-grid-row,
+html[${ROOT_ATTRS.subsList}="true"] ytd-browse[page-subtype="subscriptions"] ytd-rich-grid-row #contents {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+
+html[${ROOT_ATTRS.subsList}="true"] ytd-browse[page-subtype="subscriptions"] ytd-rich-item-renderer {
+  width: 100% !important;
+  max-width: 960px !important;
+  margin: 0 0 10px 0 !important;
+}
+
+html[${ROOT_ATTRS.subsList}="true"] ytd-browse[page-subtype="subscriptions"] #dismissible.ytd-rich-grid-media,
+html[${ROOT_ATTRS.subsList}="true"] ytd-browse[page-subtype="subscriptions"] yt-lockup-view-model > div {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-start !important;
+  gap: 16px !important;
+}
+
+html[${ROOT_ATTRS.subsList}="true"] ytd-browse[page-subtype="subscriptions"] :is(ytd-thumbnail, yt-thumbnail-view-model, .yt-lockup-view-model-wiz__content-image) {
+  flex: 0 0 210px !important;
+  width: 210px !important;
+  max-width: 210px !important;
+}
+
+/* Subscriptions Title-First Emphasis */
+html[${ROOT_ATTRS.subsTitleFirst}="true"] ytd-browse[page-subtype="subscriptions"] :is(#video-title, a.yt-lockup-metadata-view-model-wiz__title, h3 a) {
+  font-size: 1.75rem !important;
+  line-height: 1.3 !important;
+  font-weight: 600 !important;
+}
+
+html[${ROOT_ATTRS.subsTitleFirst}="true"] ytd-browse[page-subtype="subscriptions"] :is(ytd-thumbnail, yt-thumbnail-view-model, .yt-lockup-view-model-wiz__content-image) {
+  opacity: 0.86;
+  filter: saturate(0.75);
+  transition: opacity 0.15s ease, filter 0.15s ease;
+}
+
+html[${ROOT_ATTRS.subsTitleFirst}="true"] ytd-browse[page-subtype="subscriptions"] ytd-rich-item-renderer:hover :is(ytd-thumbnail, yt-thumbnail-view-model, .yt-lockup-view-model-wiz__content-image) {
+  opacity: 1;
+  filter: none;
+}
+
+html[${ROOT_ATTRS.subsTitleFirst}="true"]:not([${ROOT_ATTRS.subsList}="true"]) ytd-browse[page-subtype="subscriptions"] #dismissible.ytd-rich-grid-media,
+html[${ROOT_ATTRS.subsTitleFirst}="true"]:not([${ROOT_ATTRS.subsList}="true"]) ytd-browse[page-subtype="subscriptions"] yt-lockup-view-model > div {
+  display: flex !important;
+  flex-direction: column-reverse !important;
+  gap: 8px !important;
+}
+
+html[${ROOT_ATTRS.subsTitleFirst}="true"]:not([${ROOT_ATTRS.subsList}="true"]) ytd-browse[page-subtype="subscriptions"] :is(ytd-thumbnail, yt-thumbnail-view-model, .yt-lockup-view-model-wiz__content-image) {
+  width: 82% !important;
+  max-width: 82% !important;
+}
+
+html[${ROOT_ATTRS.subsList}="true"][${ROOT_ATTRS.subsTitleFirst}="true"] ytd-browse[page-subtype="subscriptions"] #dismissible.ytd-rich-grid-media,
+html[${ROOT_ATTRS.subsList}="true"][${ROOT_ATTRS.subsTitleFirst}="true"] ytd-browse[page-subtype="subscriptions"] yt-lockup-view-model > div {
+  flex-direction: row-reverse !important;
+  justify-content: space-between !important;
+}
+
+html[${ROOT_ATTRS.subsList}="true"][${ROOT_ATTRS.subsTitleFirst}="true"] ytd-browse[page-subtype="subscriptions"] :is(ytd-thumbnail, yt-thumbnail-view-model, .yt-lockup-view-model-wiz__content-image) {
+  flex: 0 0 150px !important;
+  width: 150px !important;
+  max-width: 150px !important;
 }
 `.trim();
 }
@@ -156,6 +257,36 @@ export function syncRootYouTubeAttributes(
     root,
     ROOT_ATTRS.hideMixes,
     ytActive && Boolean(r[YOUTUBE_RESTRICTION_KEYS.hideRecommendationMixes]),
+  );
+  setBoolAttr(
+    root,
+    ROOT_ATTRS.subsTitleFirst,
+    ytActive && effective.sites.youtube.subscriptionsTitleFirst,
+  );
+  setBoolAttr(
+    root,
+    ROOT_ATTRS.subsList,
+    ytActive && effective.sites.youtube.subscriptionsListView,
+  );
+  setBoolAttr(
+    root,
+    ROOT_ATTRS.dimWatched,
+    ytActive && Boolean(r[YOUTUBE_RESTRICTION_KEYS.dimWatchedVideos]),
+  );
+  setBoolAttr(
+    root,
+    ROOT_ATTRS.hideSubsViews,
+    ytActive && Boolean(r[YOUTUBE_RESTRICTION_KEYS.hideSubscriptionViewCounts]),
+  );
+  setBoolAttr(
+    root,
+    ROOT_ATTRS.hideCollabs,
+    ytActive && Boolean(r[YOUTUBE_RESTRICTION_KEYS.hideCollabVideos]),
+  );
+  setBoolAttr(
+    root,
+    ROOT_ATTRS.hideWatchEngagement,
+    ytActive && Boolean(r[YOUTUBE_RESTRICTION_KEYS.hideWatchEngagement]),
   );
 
   if (ytActive) {

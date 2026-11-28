@@ -37,6 +37,12 @@ export const DEFAULT_YOUTUBE_CONFIG: YouTubeSiteConfig = {
   hideEndScreens: true,
   hideComments: false,
   hideLiveChat: false,
+  subscriptionsTitleFirst: false,
+  subscriptionsListView: false,
+  dimWatchedVideos: false,
+  hideSubscriptionViewCounts: false,
+  hideCollabVideos: false,
+  hideWatchEngagement: false,
 };
 
 export const DEFAULT_CONFIG: SiftConfig = {

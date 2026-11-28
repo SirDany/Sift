@@ -20,6 +20,10 @@ export const YOUTUBE_RESTRICTION_KEYS = {
   hideEndScreens: 'youtube.hideEndScreens',
   hideComments: 'youtube.hideComments',
   hideLiveChat: 'youtube.hideLiveChat',
+  dimWatchedVideos: 'youtube.dimWatchedVideos',
+  hideSubscriptionViewCounts: 'youtube.hideSubscriptionViewCounts',
+  hideCollabVideos: 'youtube.hideCollabVideos',
+  hideWatchEngagement: 'youtube.hideWatchEngagement',
 } as const;
 
 export const RESTRICTION_LABELS: Record<string, string> = {
@@ -37,6 +41,10 @@ export const RESTRICTION_LABELS: Record<string, string> = {
   [YOUTUBE_RESTRICTION_KEYS.hideEndScreens]: 'Hide end-screen recommendations',
   [YOUTUBE_RESTRICTION_KEYS.hideComments]: 'Hide video comments',
   [YOUTUBE_RESTRICTION_KEYS.hideLiveChat]: 'Hide live chat',
+  [YOUTUBE_RESTRICTION_KEYS.dimWatchedVideos]: 'Grey out watched videos (>=60%)',
+  [YOUTUBE_RESTRICTION_KEYS.hideSubscriptionViewCounts]: 'Hide view counts in Subscriptions',
+  [YOUTUBE_RESTRICTION_KEYS.hideCollabVideos]: 'Hide collaboration videos in Subscriptions',
+  [YOUTUBE_RESTRICTION_KEYS.hideWatchEngagement]: 'Hide video views and like/dislike',
 };
 
 export function getActiveUnlocks(
@@ -131,6 +139,22 @@ export function computeEffectiveState(
       YOUTUBE_RESTRICTION_KEYS.hideLiveChat,
       yt.hideLiveChat,
     ),
+    [YOUTUBE_RESTRICTION_KEYS.dimWatchedVideos]: resolveBool(
+      YOUTUBE_RESTRICTION_KEYS.dimWatchedVideos,
+      yt.dimWatchedVideos,
+    ),
+    [YOUTUBE_RESTRICTION_KEYS.hideSubscriptionViewCounts]: resolveBool(
+      YOUTUBE_RESTRICTION_KEYS.hideSubscriptionViewCounts,
+      yt.hideSubscriptionViewCounts,
+    ),
+    [YOUTUBE_RESTRICTION_KEYS.hideCollabVideos]: resolveBool(
+      YOUTUBE_RESTRICTION_KEYS.hideCollabVideos,
+      yt.hideCollabVideos,
+    ),
+    [YOUTUBE_RESTRICTION_KEYS.hideWatchEngagement]: resolveBool(
+      YOUTUBE_RESTRICTION_KEYS.hideWatchEngagement,
+      yt.hideWatchEngagement,
+    ),
   };
 
   const relatedUnlocked = isRestrictionTemporarilyUnlocked(
@@ -168,6 +192,10 @@ export function countActiveRestrictions(
     [YOUTUBE_RESTRICTION_KEYS.hideEndScreens, yt.hideEndScreens],
     [YOUTUBE_RESTRICTION_KEYS.hideComments, yt.hideComments],
     [YOUTUBE_RESTRICTION_KEYS.hideLiveChat, yt.hideLiveChat],
+    [YOUTUBE_RESTRICTION_KEYS.dimWatchedVideos, yt.dimWatchedVideos],
+    [YOUTUBE_RESTRICTION_KEYS.hideSubscriptionViewCounts, yt.hideSubscriptionViewCounts],
+    [YOUTUBE_RESTRICTION_KEYS.hideCollabVideos, yt.hideCollabVideos],
+    [YOUTUBE_RESTRICTION_KEYS.hideWatchEngagement, yt.hideWatchEngagement],
   ];
 
   let configured = 0;

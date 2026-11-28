@@ -264,4 +264,151 @@ describe('YouTube DOM restrictions', () => {
       document.getElementById('more-from-yt-section')?.hasAttribute('data-sift-hidden'),
     ).toBe(false);
   });
+
+  it('dims videos watched >=60%, hides subscription view counts, and filters collab videos', () => {
+    document.body.innerHTML = `
+      <ytd-browse page-subtype="subscriptions">
+        <ytd-rich-item-renderer id="card-59">
+          <ytd-thumbnail-overlay-resume-playback-renderer>
+            <div id="progress" style="width: 59%"></div>
+          </ytd-thumbnail-overlay-resume-playback-renderer>
+          <ytd-channel-name><a href="/@simonandmartina">Simon and Martina</a></ytd-channel-name>
+          <div id="metadata-line">
+            <span class="inline-metadata-item" id="views-en">124K views</span>
+            <span class="inline-metadata-item" id="sep-en">•</span>
+            <span class="inline-metadata-item" id="date-en">2 hours ago</span>
+          </div>
+        </ytd-rich-item-renderer>
+
+        <ytd-rich-item-renderer id="card-60">
+          <yt-thumbnail-overlay-progress-bar-view-model>
+            <div class="ytThumbnailOverlayProgressBarHostWatchedProgressBarSegment" style="width: 60%"></div>
+          </yt-thumbnail-overlay-progress-bar-view-model>
+          <ytd-channel-name><a href="/@creatorone">Creator One</a></ytd-channel-name>
+          <div id="metadata-line">
+            <span class="inline-metadata-item" id="views-de">45.231 Aufrufe</span>
+            <span class="inline-metadata-item" id="date-de">vor 1 Tag</span>
+          </div>
+        </ytd-rich-item-renderer>
+
+        <ytd-rich-item-renderer id="card-92">
+          <ytd-thumbnail-overlay-resume-playback-renderer>
+            <div id="progress" style="width: 92%"></div>
+          </ytd-thumbnail-overlay-resume-playback-renderer>
+          <ytd-channel-name><a href="/@creatortwo">Creator Two</a></ytd-channel-name>
+        </ytd-rich-item-renderer>
+
+        <ytd-rich-item-renderer id="collab-avatar-stack">
+          <yt-avatar-stack-view-model></yt-avatar-stack-view-model>
+          <ytd-channel-name><a href="/@subbed">Subbed</a></ytd-channel-name>
+        </ytd-rich-item-renderer>
+
+        <ytd-rich-item-renderer id="collab-two-links">
+          <ytd-channel-name>
+            <a href="/@subbed">Subbed</a>
+            <a href="/@guestcreator">Guest</a>
+          </ytd-channel-name>
+        </ytd-rich-item-renderer>
+
+        <ytd-rich-item-renderer id="collab-text">
+          <div id="byline-container">CreatorA and 2 more</div>
+        </ytd-rich-item-renderer>
+      </ytd-browse>
+    `;
+
+    const cfg = applyConfigPatch(normalizeConfig(undefined), {
+      sites: {
+        youtube: {
+          dimWatchedVideos: true,
+          hideSubscriptionViewCounts: true,
+          hideCollabVideos: true,
+        },
+      },
+    });
+    const effective = computeEffectiveState(
+      cfg,
+      { pendingChallenge: null, activeUnlocks: [] },
+      now,
+    );
+
+    applyYouTubeDomRestrictions(
+      document,
+      new URL('https://www.youtube.com/feed/subscriptions'),
+      effective,
+    );
+
+    expect(
+      document.getElementById('card-59')?.hasAttribute('data-sift-watched-dimmed'),
+    ).toBe(false);
+    expect(document.getElementById('card-60')?.getAttribute('data-sift-watched-dimmed')).toBe(
+      'true',
+    );
+    expect(document.getElementById('card-92')?.getAttribute('data-sift-watched-dimmed')).toBe(
+      'true',
+    );
+
+    // View counts + orphaned separator hidden, dates preserved
+    expect(document.getElementById('views-en')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(document.getElementById('sep-en')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(document.getElementById('date-en')?.hasAttribute('data-sift-hidden')).toBe(false);
+    expect(document.getElementById('views-de')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(document.getElementById('date-de')?.hasAttribute('data-sift-hidden')).toBe(false);
+
+    // Collaborations hidden while normal single-channel "Simon and Martina" stays visible
+    expect(document.getElementById('card-59')?.hasAttribute('data-sift-hidden')).toBe(false);
+    expect(
+      document.getElementById('collab-avatar-stack')?.getAttribute('data-sift-hidden'),
+    ).toBe('true');
+    expect(
+      document.getElementById('collab-two-links')?.getAttribute('data-sift-hidden'),
+    ).toBe('true');
+    expect(document.getElementById('collab-text')?.getAttribute('data-sift-hidden')).toBe(
+      'true',
+    );
+  });
+
+  it('hides watch-page views and like/dislike buttons while preserving upload date and Share button', () => {
+    document.body.innerHTML = `
+      <ytd-watch-metadata>
+        <div id="info">
+          <span id="watch-views">812K views</span>
+          <span id="watch-sep">•</span>
+          <span id="watch-date">Nov 20, 2026</span>
+        </div>
+        <div id="actions">
+          <segmented-like-dislike-button-view-model id="like-dislike">Like / Dislike</segmented-like-dislike-button-view-model>
+          <button id="share-btn">Share</button>
+        </div>
+      </ytd-watch-metadata>
+    `;
+
+    const cfg = applyConfigPatch(normalizeConfig(undefined), {
+      sites: { youtube: { hideWatchEngagement: true } },
+    });
+    const effective = computeEffectiveState(
+      cfg,
+      { pendingChallenge: null, activeUnlocks: [] },
+      now,
+    );
+
+    applyYouTubeDomRestrictions(
+      document,
+      new URL('https://www.youtube.com/watch?v=abc123'),
+      effective,
+    );
+
+    expect(document.getElementById('watch-views')?.getAttribute('data-sift-hidden')).toBe(
+      'true',
+    );
+    expect(document.getElementById('watch-sep')?.getAttribute('data-sift-hidden')).toBe(
+      'true',
+    );
+    expect(document.getElementById('watch-date')?.hasAttribute('data-sift-hidden')).toBe(
+      false,
+    );
+    expect(document.getElementById('like-dislike')?.getAttribute('data-sift-hidden')).toBe(
+      'true',
+    );
+    expect(document.getElementById('share-btn')?.hasAttribute('data-sift-hidden')).toBe(false);
+  });
 });

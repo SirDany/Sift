@@ -48,6 +48,10 @@ const YOUTUBE_BOOLEAN_RESTRICTION_KEYS: Array<{
   { key: 'hideEndScreens', label: 'Hide end screens' },
   { key: 'hideComments', label: 'Hide comments' },
   { key: 'hideLiveChat', label: 'Hide live chat' },
+  { key: 'dimWatchedVideos', label: 'Grey out watched videos (>=60%)' },
+  { key: 'hideSubscriptionViewCounts', label: 'Hide view counts in Subscriptions' },
+  { key: 'hideCollabVideos', label: 'Hide collaboration videos in Subscriptions' },
+  { key: 'hideWatchEngagement', label: 'Hide views and like/dislike on videos' },
 ];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -198,6 +202,30 @@ export function normalizeYouTubeConfig(raw: unknown): YouTubeSiteConfig {
     hideEndScreens: normalizeBoolean(src.hideEndScreens, DEFAULT_YOUTUBE_CONFIG.hideEndScreens),
     hideComments: normalizeBoolean(src.hideComments, DEFAULT_YOUTUBE_CONFIG.hideComments),
     hideLiveChat: normalizeBoolean(src.hideLiveChat, DEFAULT_YOUTUBE_CONFIG.hideLiveChat),
+    subscriptionsTitleFirst: normalizeBoolean(
+      src.subscriptionsTitleFirst,
+      DEFAULT_YOUTUBE_CONFIG.subscriptionsTitleFirst,
+    ),
+    subscriptionsListView: normalizeBoolean(
+      src.subscriptionsListView,
+      DEFAULT_YOUTUBE_CONFIG.subscriptionsListView,
+    ),
+    dimWatchedVideos: normalizeBoolean(
+      src.dimWatchedVideos,
+      DEFAULT_YOUTUBE_CONFIG.dimWatchedVideos,
+    ),
+    hideSubscriptionViewCounts: normalizeBoolean(
+      src.hideSubscriptionViewCounts,
+      DEFAULT_YOUTUBE_CONFIG.hideSubscriptionViewCounts,
+    ),
+    hideCollabVideos: normalizeBoolean(
+      src.hideCollabVideos,
+      DEFAULT_YOUTUBE_CONFIG.hideCollabVideos,
+    ),
+    hideWatchEngagement: normalizeBoolean(
+      src.hideWatchEngagement,
+      DEFAULT_YOUTUBE_CONFIG.hideWatchEngagement,
+    ),
   };
 }
 

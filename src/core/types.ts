@@ -27,6 +27,12 @@ export type YouTubeSiteConfig = {
   hideEndScreens: boolean;
   hideComments: boolean;
   hideLiveChat: boolean;
+  subscriptionsTitleFirst: boolean;
+  subscriptionsListView: boolean;
+  dimWatchedVideos: boolean;
+  hideSubscriptionViewCounts: boolean;
+  hideCollabVideos: boolean;
+  hideWatchEngagement: boolean;
 };
 
 export interface SiftSitesConfig {
