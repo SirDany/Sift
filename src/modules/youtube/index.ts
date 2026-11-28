@@ -1,0 +1,243 @@
+import { YOUTUBE_RESTRICTION_KEYS } from '../../core/restrictions';
+import type {
+  EffectiveState,
+  NavigationDecision,
+  RestrictionGroupDefinition,
+  SiteModuleId,
+} from '../../core/types';
+import { buildYouTubeDnrRules, evaluateYouTubeNavigation } from './routes';
+
+export interface SiteModule {
+  id: SiteModuleId;
+  name: string;
+  description: string;
+  hostPatterns: string[];
+  matchesHost: (hostname: string) => boolean;
+  groups: RestrictionGroupDefinition[];
+  evaluateNavigation: (url: URL, effective: EffectiveState) => NavigationDecision;
+  buildDnrRules: typeof buildYouTubeDnrRules;
+}
+
+export const YOUTUBE_GROUPS: RestrictionGroupDefinition[] = [
+  {
+    id: 'homepage',
+    title: 'Homepage',
+    description: 'Replace the algorithmic homepage feed with your intentional subscriptions.',
+    settings: [
+      {
+        key: 'redirectHomepage',
+        restrictionId: YOUTUBE_RESTRICTION_KEYS.redirectHomepage,
+        label: 'Redirect homepage to Subscriptions',
+        description: 'Redirects youtube.com/ directly to /feed/subscriptions.',
+        kind: 'boolean',
+      },
+      {
+        key: 'hideHomeFeed',
+        restrictionId: YOUTUBE_RESTRICTION_KEYS.hideHomeFeed,
+        label: 'Hide homepage recommendation feed',
+        description: 'Hides the home recommendation grid if the homepage is rendered.',
+        kind: 'boolean',
+      },
+    ],
+  },
+  {
+    id: 'subscriptions',
+    title: 'Subscriptions',
+    description: 'Primary entry point into YouTube.',
+    preservedNote:
+      'Preserved by Sift: native upload ordering, subscription filters, and channel list remain untouched.',
+    settings: [
+      {
+        key: 'subscriptionsPreserved',
+        label: 'Native Subscriptions Feed',
+        description: 'Always allowed and never reordered or filtered.',
+        kind: 'info',
+      },
+    ],
+  },
+  {
+    id: 'shorts',
+    title: 'Shorts',
+    description: 'Remove short-form vertical video feeds and direct Shorts playback.',
+    settings: [
+      {
+        key: 'blockShorts',
+        restrictionId: YOUTUBE_RESTRICTION_KEYS.blockShorts,
+        label: 'Block Shorts URLs',
+        description: 'Blocks direct navigation and SPA transitions to /shorts/*.',
+        kind: 'boolean',
+      },
+      {
+        key: 'hideShortsUi',
+        restrictionId: YOUTUBE_RESTRICTION_KEYS.hideShortsUi,
+        label: 'Hide Shorts shelves and navigation',
+        description: 'Hides Shorts shelves, cards, and sidebar/tab navigation links.',
+        kind: 'boolean',
+      },
+    ],
+  },
+  {
+    id: 'playables',
+    title: 'Playables',
+    description: 'Remove YouTube Playables mini-games.',
+    settings: [
+      {
+        key: 'blockPlayables',
+        restrictionId: YOUTUBE_RESTRICTION_KEYS.blockPlayables,
+        label: 'Block Playables URLs',
+        description: 'Blocks /playables and /gaming/playables routes.',
+        kind: 'boolean',
+      },
+      {
+        key: 'hidePlayablesUi',
+        restrictionId: YOUTUBE_RESTRICTION_KEYS.hidePlayablesUi,
+        label: 'Hide Playables sections',
+        description: 'Hides Playables shelves and navigation links.',
+        kind: 'boolean',
+      },
+    ],
+  },
+  {
+    id: 'explore',
+    title: 'Trending / Explore',
+    description: 'Block discovery hubs and optional custom discovery paths.',
+    settings: [
+      {
+        key: 'blockExplore',
+        restrictionId: YOUTUBE_RESTRICTION_KEYS.blockExplore,
+        label: 'Block Trending & Explore URLs',
+        description: 'Blocks /feed/trending, /feed/explore, and custom discovery paths.',
+        kind: 'boolean',
+      },
+      {
+        key: 'hideExploreUi',
+        restrictionId: YOUTUBE_RESTRICTION_KEYS.hideExploreUi,
+        label: 'Hide Trending & Explore navigation',
+        description: 'Hides Explore and Trending entries from the YouTube guide.',
+        kind: 'boolean',
+      },
+      {
+        key: 'blockedDiscoveryPaths',
+        label: 'Additional blocked discovery paths',
+        description: 'Optional YouTube paths (e.g. /gaming, /podcasts) blocked alongside Explore.',
+        kind: 'path-list',
+      },
+    ],
+  },
+  {
+    id: 'search',
+    title: 'Search',
+    description: 'Intentional topic lookup.',
+    preservedNote:
+      'Preserved by Sift: search queries, search results, and search filters remain fully functional.',
+    settings: [
+      {
+        key: 'searchPreserved',
+        label: 'YouTube Search',
+        description: 'Always allowed so you can look up specific videos intentionally.',
+        kind: 'info',
+      },
+    ],
+  },
+  {
+    id: 'recommendations',
+    title: 'Video Recommendations',
+    description: 'Distinguish contextual watch-page recommendations from algorithmic mixes.',
+    settings: [
+      {
+        key: 'relatedVideosMode',
+        label: 'Related videos sidebar behavior',
+        description:
+          'Keep contextual related videos visible by default, limit to same channel, or hide.',
+        kind: 'select',
+        options: [
+          { value: 'all', label: 'Show all related videos (Recommended)' },
+          { value: 'same-channel', label: 'Show videos from the same channel only' },
+          { value: 'hidden', label: 'Hide related videos sidebar' },
+        ],
+      },
+      {
+        key: 'hideRecommendationMixes',
+        restrictionId: YOUTUBE_RESTRICTION_KEYS.hideRecommendationMixes,
+        label: 'Hide recommendation mixes',
+        description: 'Hides auto-generated Mix / Radio playlists.',
+        kind: 'boolean',
+        optional: true,
+      },
+    ],
+  },
+  {
+    id: 'autoplay',
+    title: 'Autoplay',
+    description: 'Prevent YouTube from automatically starting another video after playback ends.',
+    settings: [
+      {
+        key: 'disableAutoplay',
+        restrictionId: YOUTUBE_RESTRICTION_KEYS.disableAutoplay,
+        label: 'Disable autoplay',
+        description:
+          'Switches off the player Autoplay toggle on watch pages without disrupting explicit playlists.',
+        kind: 'boolean',
+      },
+    ],
+  },
+  {
+    id: 'endScreens',
+    title: 'End Screens',
+    description: 'Remove video overlays that suggest other videos at the end of playback.',
+    settings: [
+      {
+        key: 'hideEndScreens',
+        restrictionId: YOUTUBE_RESTRICTION_KEYS.hideEndScreens,
+        label: 'Hide end-screen recommendations',
+        description: 'Hides end-screen cards and up-next overlays inside the video player.',
+        kind: 'boolean',
+      },
+    ],
+  },
+  {
+    id: 'comments',
+    title: 'Comments',
+    description: 'Optional distraction control for video comment threads.',
+    settings: [
+      {
+        key: 'hideComments',
+        restrictionId: YOUTUBE_RESTRICTION_KEYS.hideComments,
+        label: 'Hide video comments',
+        description: 'Hides the comments section below videos.',
+        kind: 'boolean',
+        optional: true,
+      },
+    ],
+  },
+  {
+    id: 'liveChat',
+    title: 'Live Chat',
+    description: 'Optional distraction control for livestream chat panels.',
+    settings: [
+      {
+        key: 'hideLiveChat',
+        restrictionId: YOUTUBE_RESTRICTION_KEYS.hideLiveChat,
+        label: 'Hide live chat',
+        description: 'Hides live chat alongside livestreams and premieres.',
+        kind: 'boolean',
+        optional: true,
+      },
+    ],
+  },
+];
+
+export const youtubeModule: SiteModule = {
+  id: 'youtube',
+  name: 'YouTube',
+  description:
+    'Transform YouTube into an intentional viewing environment while preserving Subscriptions, Search, and contextual recommendations.',
+  hostPatterns: ['*://youtube.com/*', '*://www.youtube.com/*', '*://m.youtube.com/*'],
+  matchesHost: (hostname) => {
+    const h = hostname.toLowerCase();
+    return h === 'youtube.com' || h === 'www.youtube.com' || h === 'm.youtube.com';
+  },
+  groups: YOUTUBE_GROUPS,
+  evaluateNavigation: evaluateYouTubeNavigation,
+  buildDnrRules: buildYouTubeDnrRules,
+};

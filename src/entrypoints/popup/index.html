@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sift</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header class="header">
+        <div class="brand">
+          <img src="/icon/32.png" alt="Sift" width="24" height="24" />
+          <strong>Sift</strong>
+        </div>
+        <span id="status-badge" class="badge">Loading…</span>
+      </header>
+
+      <section class="mascot-card sketch-card">
+        <div id="popup-mascot" class="mascot-stage"></div>
+        <p id="popup-caption" class="mascot-caption">Snuffling for digital clutter…</p>
+      </section>
+
+      <section class="summary-card sketch-card">
+        <div class="metric">
+          <span class="label">YouTube restrictions</span>
+          <strong id="restriction-count">—</strong>
+        </div>
+        <div id="unlock-status" class="unlock-box hidden"></div>
+        <div id="challenge-status" class="challenge-box hidden"></div>
+      </section>
+
+      <div class="actions">
+        <button id="relock-btn" class="btn btn-warn hidden" type="button">
+          Restore Restrictions Now
+        </button>
+        <button id="open-settings" class="btn btn-primary" type="button">
+          Open Settings
+        </button>
+      </div>
+
+      <p class="footer-note">
+        Changes and temporary unlocks require deliberate confirmation in Settings.
+      </p>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

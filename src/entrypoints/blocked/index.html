@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Destination Blocked — Sift</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="card sketch-card" role="main">
+      <div class="hero-row">
+        <div id="blocked-mascot" class="mascot-stage"></div>
+        <div class="hero-text">
+          <div class="badge">Snack Devoured by Sift</div>
+          <h1 id="heading">This destination is blocked</h1>
+        </div>
+      </div>
+
+      <p id="message" class="description">
+        Our little forest creature ate this distraction feed before it could pull you off track.
+      </p>
+
+      <dl class="details">
+        <div>
+          <dt>Module</dt>
+          <dd id="module-name">YouTube</dd>
+        </div>
+        <div>
+          <dt>Active rule</dt>
+          <dd id="restriction-label">—</dd>
+        </div>
+      </dl>
+
+      <div class="actions">
+        <a
+          id="subscriptions-link"
+          class="btn btn-primary"
+          href="https://www.youtube.com/feed/subscriptions"
+        >
+          Go to Subscriptions
+        </a>
+        <button id="open-settings" class="btn btn-secondary" type="button">
+          Open Sift Settings
+        </button>
+      </div>
+
+      <p class="note">
+        Need temporary access? Open Sift Settings to start the deliberate unlock countdown.
+      </p>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

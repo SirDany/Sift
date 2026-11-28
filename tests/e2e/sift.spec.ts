@@ -1,0 +1,343 @@
+import { expect, test } from './fixtures';
+
+const YT_BASE = 'https://www.youtube.com';
+
+interface SwChromeApi {
+  declarativeNetRequest: {
+    getDynamicRules: () => Promise<Array<{ id: number }>>;
+  };
+  storage: {
+    local: {
+      get: (key: string) => Promise<Record<string, unknown>>;
+      set: (items: Record<string, unknown>) => Promise<void>;
+    };
+  };
+}
+
+function htmlPage(body: string, title = 'YouTube'): string {
+  return `<!doctype html>
+<html>
+  <head><meta charset="utf-8"><title>${title}</title></head>
+  <body>${body}</body>
+</html>`;
+}
+
+async function mockYouTubeRoutes(
+  context: Parameters<typeof test>[2] extends never
+    ? never
+    : import('@playwright/test').BrowserContext,
+): Promise<void> {
+  await context.route(`${YT_BASE}/**`, async (route) => {
+    const url = new URL(route.request().url());
+    const path = url.pathname;
+
+    if (path === '/') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/html',
+        body: htmlPage(
+          `<ytd-browse page-subtype="home"><ytd-rich-grid-renderer>Home Feed</ytd-rich-grid-renderer></ytd-browse>`,
+          'YouTube Home',
+        ),
+      });
+      return;
+    }
+
+    if (path === '/feed/subscriptions') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/html',
+        body: htmlPage(
+          `
+          <ytd-guide-section-renderer id="subs-nav">
+            <ytd-guide-entry-renderer><a href="/feed/subscriptions">Subscriptions</a></ytd-guide-entry-renderer>
+          </ytd-guide-section-renderer>
+          <ytd-reel-shelf-renderer id="shorts-shelf"><a href="/shorts/s1">Short</a></ytd-reel-shelf-renderer>
+          <ytd-rich-item-renderer id="sub-video"><a href="/watch?v=sub1">Subscribed Video</a></ytd-rich-item-renderer>
+          `,
+          'Subscriptions - YouTube',
+        ),
+      });
+      return;
+    }
+
+    if (path === '/results') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/html',
+        body: htmlPage(
+          `<ytd-video-renderer id="search-result"><a href="/watch?v=res1">TypeScript Result</a></ytd-video-renderer>`,
+          'Search - YouTube',
+        ),
+      });
+      return;
+    }
+
+    if (path === '/watch') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/html',
+        body: htmlPage(
+          `
+          <main id="player">
+            <button class="ytp-autonav-toggle-button" aria-checked="true" onclick="this.setAttribute('aria-checked','false')">Autoplay</button>
+            <div class="ytp-ce-element" id="endscreen-card">End Screen</div>
+          </main>
+          <div id="secondary">
+            <div id="related">
+              <ytd-compact-video-renderer id="related-video"><a href="/watch?v=rel1">Related Video</a></ytd-compact-video-renderer>
+            </div>
+          </div>
+          `,
+          'Watch - YouTube',
+        ),
+      });
+      return;
+    }
+
+    if (path.startsWith('/shorts')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/html',
+        body: htmlPage(`<div id="shorts-player">Shorts Player</div>`, 'Shorts'),
+      });
+      return;
+    }
+
+    if (path.startsWith('/playables')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/html',
+        body: htmlPage(`<div id="playables-hub">Playables</div>`, 'Playables'),
+      });
+      return;
+    }
+
+    if (path.startsWith('/feed/trending')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/html',
+        body: htmlPage(`<div id="trending-hub">Trending</div>`, 'Trending'),
+      });
+      return;
+    }
+
+    await route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: htmlPage('<div>Other</div>'),
+    });
+  });
+}
+
+test.describe('Sift extension integration', () => {
+  test('registers DNR rules, renders read-only popup, and exposes structured settings', async ({
+    context,
+    extensionId,
+    serviceWorker,
+  }) => {
+    await expect
+      .poll(async () => {
+        const rules = await serviceWorker.evaluate(async () => {
+          const api = (globalThis as unknown as { chrome: SwChromeApi }).chrome;
+          return await api.declarativeNetRequest.getDynamicRules();
+        });
+        return rules.length;
+      })
+      .toBeGreaterThanOrEqual(5);
+
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    await expect(popup.locator('#status-badge')).toHaveText('Active');
+    await expect(popup.locator('#restriction-count')).toContainText('10 / 10 active');
+    await expect(popup.locator('#popup-mascot [data-sift-mascot="munching"]')).toBeVisible();
+    await expect(popup.locator('#open-settings')).toBeVisible();
+    // Ensure there is no quick disable switch in the popup
+    await expect(popup.locator('input[type="checkbox"]')).toHaveCount(0);
+
+    const options = await context.newPage();
+    await options.goto(`chrome-extension://${extensionId}/options.html`);
+    await expect(options.locator('#global-status-pill')).toHaveText('Protection Active');
+    await expect(options.locator('#options-mascot [data-sift-mascot="snuffling"]')).toBeVisible();
+    await expect(options.locator('[data-module-id="youtube"]')).toBeVisible();
+    await expect(options.locator('[data-group-id="subscriptions"]')).toContainText('Preserved');
+    await expect(options.locator('[data-group-id="search"]')).toContainText('Preserved');
+
+    const onboarding = await context.newPage();
+    await onboarding.goto(`chrome-extension://${extensionId}/onboarding.html`);
+    await expect(
+      onboarding.locator('#onboarding-mascot [data-sift-mascot="curious"]'),
+    ).toBeVisible();
+    await expect(onboarding.locator('[data-pillar="devours"]')).toBeVisible();
+    await expect(onboarding.locator('[data-pillar="preserves"]')).toBeVisible();
+    await expect(onboarding.locator('[data-pillar="friction"]')).toBeVisible();
+  });
+
+  test('persists unlock countdown across page reopen and restores restrictions on re-lock', async ({
+    context,
+    extensionId,
+    serviceWorker,
+  }) => {
+    const options = await context.newPage();
+    await options.goto(`chrome-extension://${extensionId}/options.html`);
+
+    // Start a default 60s challenge for Shorts
+    await options.selectOption('#unlock-target-select', 'youtube.blockShorts');
+    await options.click('#request-unlock-btn');
+    await expect(options.locator('#challenge-banner')).toBeVisible();
+    await expect(options.locator('#challenge-mascot [data-sift-mascot="waiting"]')).toBeVisible();
+    await expect(options.locator('#challenge-submit')).toBeDisabled();
+
+    // Close and reopen options page; countdown must still be active
+    await options.close();
+    const reopened = await context.newPage();
+    await reopened.goto(`chrome-extension://${extensionId}/options.html`);
+    await expect(reopened.locator('#challenge-banner')).toBeVisible();
+    await expect(reopened.locator('#challenge-submit')).toBeDisabled();
+
+    // Fast-forward pendingChallenge.readyAt in storage to verify full phrase verification & unlock
+    const phrase = await reopened.locator('#challenge-phrase').innerText();
+    await serviceWorker.evaluate(async () => {
+      const api = (globalThis as unknown as { chrome: SwChromeApi }).chrome;
+      const data = await api.storage.local.get('sift:unlockState');
+      const unlockState = data['sift:unlockState'] as {
+        pendingChallenge: { readyAt: number };
+      };
+      unlockState.pendingChallenge.readyAt = Date.now() - 1000;
+      await api.storage.local.set({ 'sift:unlockState': unlockState });
+    });
+
+    await reopened.reload();
+    await expect(reopened.locator('#challenge-submit')).toBeEnabled();
+    await reopened.fill('#challenge-input', phrase);
+    await reopened.click('#challenge-submit');
+
+    await expect(reopened.locator('#active-unlocks-banner')).toBeVisible();
+    await expect(reopened.locator('#unlocks-mascot [data-sift-mascot="hungry"]')).toBeVisible();
+    await expect(reopened.locator('#options-mascot [data-sift-mascot="hungry"]')).toBeVisible();
+    await expect(reopened.locator('#global-status-pill')).toHaveText(
+      'Temporary Unlock Active',
+    );
+
+    // Immediate re-lock works without friction
+    await reopened.click('#relock-all-btn');
+    await expect(reopened.locator('#active-unlocks-banner')).toBeHidden();
+    await expect(reopened.locator('#options-mascot [data-sift-mascot="snuffling"]')).toBeVisible();
+    await expect(reopened.locator('#global-status-pill')).toHaveText('Protection Active');
+  });
+
+  test('redirects homepage, blocks distractions, preserves intentional views, and handles SPA + unlock', async ({
+    context,
+    extensionId,
+    serviceWorker,
+  }) => {
+    await mockYouTubeRoutes(context);
+    const page = await context.newPage();
+
+    // 1. Homepage redirects to Subscriptions
+    await Promise.all([
+      page.waitForURL(`${YT_BASE}/feed/subscriptions`),
+      page.goto(`${YT_BASE}/`).catch(() => {}),
+    ]);
+    await expect(page.locator('#sub-video')).toBeVisible();
+    await expect(page.locator('#shorts-shelf')).toBeHidden();
+
+    // 2. Search works normally
+    await page.goto(`${YT_BASE}/results?search_query=typescript`);
+    await expect(page.locator('#search-result')).toBeVisible();
+
+    // 3. Watch page preserves related videos, hides end screens, disables autoplay
+    await page.goto(`${YT_BASE}/watch?v=dQw4w9WgXcQ`);
+    await expect(page.locator('#related-video')).toBeVisible();
+    await expect(page.locator('#endscreen-card')).toBeHidden();
+    await expect(page.locator('.ytp-autonav-toggle-button')).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+
+    // 4. Direct Shorts, Playables, Trending URLs redirect to blocked.html
+    const blockedUrlRegex = new RegExp(`chrome-extension://${extensionId}/blocked\\.html`);
+    await Promise.all([
+      page.waitForURL(blockedUrlRegex),
+      page.goto(`${YT_BASE}/shorts/abc123`).catch(() => {}),
+    ]);
+    await expect(page.locator('#heading')).toContainText('Shorts');
+    await expect(page.locator('#blocked-mascot [data-sift-mascot="feasting"]')).toBeVisible();
+
+    await Promise.all([
+      page.waitForURL(blockedUrlRegex),
+      page.goto(`${YT_BASE}/playables`).catch(() => {}),
+    ]);
+    await expect(page.locator('#heading')).toContainText('Playables');
+
+    await Promise.all([
+      page.waitForURL(blockedUrlRegex),
+      page.goto(`${YT_BASE}/feed/trending`).catch(() => {}),
+    ]);
+    await expect(page.locator('#heading')).toContainText('Trending');
+
+    // 5. SPA transition from Subscriptions -> Shorts redirects to blocked.html
+    await page.goto(`${YT_BASE}/feed/subscriptions`);
+    await page.evaluate(() => {
+      history.pushState({}, '', '/shorts/spa123');
+      window.dispatchEvent(new Event('yt-navigate-finish'));
+    });
+    await expect(page).toHaveURL(blockedUrlRegex);
+
+    // 6. Temporary unlock allows Shorts, then re-lock blocks it again
+    await serviceWorker.evaluate(async () => {
+      const api = (globalThis as unknown as { chrome: SwChromeApi }).chrome;
+      const now = Date.now();
+      await api.storage.local.set({
+        'sift:unlockState': {
+          pendingChallenge: null,
+          activeUnlocks: [
+            {
+              id: 'e2e_unlock',
+              restrictionIds: ['youtube.blockShorts'],
+              startedAt: now,
+              expiresAt: now + 60_000,
+            },
+          ],
+        },
+      });
+    });
+
+    await expect
+      .poll(async () => {
+        const rules = await serviceWorker.evaluate(async () => {
+          const api = (globalThis as unknown as { chrome: SwChromeApi }).chrome;
+          return await api.declarativeNetRequest.getDynamicRules();
+        });
+        return rules.length;
+      })
+      .toBe(4);
+
+    await page.goto(`${YT_BASE}/shorts/abc123`);
+    await expect(page.locator('#shorts-player')).toBeVisible();
+
+    await serviceWorker.evaluate(async () => {
+      const api = (globalThis as unknown as { chrome: SwChromeApi }).chrome;
+      await api.storage.local.set({
+        'sift:unlockState': { pendingChallenge: null, activeUnlocks: [] },
+      });
+    });
+
+    await expect
+      .poll(async () => {
+        const rules = await serviceWorker.evaluate(async () => {
+          const api = (globalThis as unknown as { chrome: SwChromeApi }).chrome;
+          return await api.declarativeNetRequest.getDynamicRules();
+        });
+        return rules.length;
+      })
+      .toBe(5);
+
+    await Promise.all([
+      page.waitForURL(blockedUrlRegex),
+      page.goto(`${YT_BASE}/shorts/abc123`).catch(() => {}),
+    ]);
+    await expect(page.locator('#heading')).toContainText('Shorts');
+    await expect(page.locator('#blocked-mascot [data-sift-mascot="feasting"]')).toBeVisible();
+  });
+});

@@ -1,0 +1,105 @@
+@import '../../ui/theme.css';
+
+body {
+  width: 336px;
+}
+
+.popup {
+  padding: 14px;
+  display: grid;
+  gap: 11px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 17px;
+}
+
+.badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.badge-active {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+}
+
+.badge-unlocked,
+.badge-paused {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+
+.mascot-card {
+  padding: 10px 12px;
+  background: var(--surface-alt);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mascot-caption {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.38;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.summary-card {
+  padding: 11px 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.metric {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+
+.label {
+  color: var(--muted);
+}
+
+.unlock-box,
+.challenge-box {
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1.5px dashed var(--border);
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  font-weight: 600;
+}
+
+.actions {
+  display: grid;
+  gap: 8px;
+}
+
+.actions .btn {
+  width: 100%;
+}
+
+.footer-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+}

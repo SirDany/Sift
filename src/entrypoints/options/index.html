@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="manifest.open_in_tab" content="true" />
+    <title>Sift Settings</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="layout">
+      <header class="topbar sketch-card">
+        <div class="brand">
+          <div id="options-mascot" class="mascot-stage"></div>
+          <div>
+            <h1>Sift Settings</h1>
+            <p id="options-mascot-caption" class="subtitle">
+              Snuffling around your local YouTube rules
+            </p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="open-onboarding-btn" class="btn btn-secondary" type="button">
+            Welcome Guide
+          </button>
+          <span id="global-status-pill" class="pill pill-active">Protection Active</span>
+        </div>
+      </header>
+
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <section id="challenge-banner" class="banner banner-challenge sketch-card hidden" aria-live="polite">
+        <div class="banner-header">
+          <div class="banner-title-group">
+            <div id="challenge-mascot" class="mascot-stage"></div>
+            <div>
+              <span class="banner-kicker">Deliberate Confirmation Required</span>
+              <h2 id="challenge-summary">Confirm requested action</h2>
+            </div>
+          </div>
+          <div id="challenge-countdown" class="countdown-chip">60s</div>
+        </div>
+
+        <p id="challenge-instructions" class="banner-copy">
+          Wait for the countdown to finish, then type the confirmation phrase below.
+        </p>
+
+        <div id="phrase-box" class="phrase-box">
+          <span class="phrase-label">Confirmation phrase</span>
+          <code id="challenge-phrase" class="phrase-text"></code>
+        </div>
+
+        <form id="challenge-form" class="challenge-form">
+          <input
+            id="challenge-input"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Wait for countdown to complete..."
+            disabled
+          />
+          <button id="challenge-submit" class="btn btn-primary" type="submit" disabled>
+            Confirm
+          </button>
+          <button id="challenge-cancel" class="btn btn-secondary" type="button">
+            Cancel
+          </button>
+        </form>
+        <p id="challenge-error" class="error-text hidden"></p>
+      </section>
+
+      <section id="active-unlocks-banner" class="banner banner-unlocks sketch-card hidden">
+        <div class="banner-header">
+          <div class="banner-title-group">
+            <div id="unlocks-mascot" class="mascot-stage"></div>
+            <div>
+              <span class="banner-kicker">Temporary Unlock Active</span>
+              <h2>Restrictions will automatically return</h2>
+            </div>
+          </div>
+          <button id="relock-all-btn" class="btn btn-warn" type="button">
+            Restore All Now
+          </button>
+        </div>
+        <ul id="active-unlocks-list" class="unlocks-list"></ul>
+      </section>
+
+      <nav class="section-nav" aria-label="Settings sections">
+        <a href="#section-general">General</a>
+        <a href="#section-modules">Websites</a>
+        <a href="#section-unlock">Unlock Settings</a>
+      </nav>
+
+      <main class="content">
+        <section id="section-general" class="panel">
+          <h2>General</h2>
+
+          <div class="card">
+            <div class="setting-row">
+              <div>
+                <h3>Master Protection</h3>
+                <p>
+                  Enforce all configured website modules. Turning off master protection
+                  requires deliberate confirmation.
+                </p>
+              </div>
+              <label class="switch">
+                <input id="master-enabled" type="checkbox" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="grid-two">
+            <div class="card">
+              <h3>Active Restriction Status</h3>
+              <dl class="meta-list">
+                <div>
+                  <dt>Protection State</dt>
+                  <dd id="status-state">—</dd>
+                </div>
+                <div>
+                  <dt>YouTube Rules Active</dt>
+                  <dd id="status-rules">—</dd>
+                </div>
+                <div>
+                  <dt>Temporary Unlocks</dt>
+                  <dd id="status-unlocks">0</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="card">
+              <h3>Browser Compatibility</h3>
+              <dl class="meta-list">
+                <div>
+                  <dt>Engine / Manifest</dt>
+                  <dd id="compat-engine">—</dd>
+                </div>
+                <div>
+                  <dt>Network Rules (DNR)</dt>
+                  <dd id="compat-dnr">—</dd>
+                </div>
+                <div>
+                  <dt>Alarms &amp; Storage</dt>
+                  <dd id="compat-apis">—</dd>
+                </div>
+                <div>
+                  <dt>YouTube Host Access</dt>
+                  <dd id="compat-perms">—</dd>
+                </div>
+              </dl>
+              <button
+                id="grant-perms-btn"
+                class="btn btn-secondary hidden"
+                type="button"
+                style="margin-top: 10px"
+              >
+                Grant YouTube Access
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Temporary Unlock</h3>
+            <p class="card-desc">
+              Temporarily relax selected restrictions after completing the deliberate
+              countdown and confirmation phrase. Restrictions return automatically when
+              the timer expires.
+            </p>
+            <div class="unlock-request-row">
+              <select id="unlock-target-select" aria-label="Restriction to temporarily unlock"></select>
+              <button id="request-unlock-btn" class="btn btn-primary" type="button">
+                Request Temporary Unlock
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section id="section-modules" class="panel">
+          <h2>Website Modules</h2>
+          <div id="modules-container" class="modules-container"></div>
+        </section>
+
+        <section id="section-unlock" class="panel">
+          <h2>Unlock Settings</h2>
+          <div class="card">
+            <p class="card-desc">
+              Configure the friction applied before temporarily unlocking or weakening
+              restrictions. Modifying unlock settings requires completing the current
+              deliberate confirmation procedure.
+            </p>
+            <form id="unlock-settings-form" class="unlock-settings-grid">
+              <label class="field">
+                <span>Countdown duration (seconds)</span>
+                <input
+                  id="unlock-countdown-input"
+                  type="number"
+                  min="10"
+                  max="600"
+                  step="1"
+                />
+                <small>Valid range: 10 to 600 seconds (default: 60s)</small>
+              </label>
+
+              <label class="field">
+                <span>Temporary unlock duration (minutes)</span>
+                <input
+                  id="unlock-duration-input"
+                  type="number"
+                  min="1"
+                  max="120"
+                  step="1"
+                />
+                <small>Valid range: 1 to 120 minutes (default: 15m)</small>
+              </label>
+
+              <label class="checkbox-field">
+                <input id="unlock-phrase-required" type="checkbox" />
+                <span>Require typing confirmation phrase after countdown</span>
+              </label>
+
+              <div class="unlock-settings-actions">
+                <button id="save-unlock-settings-btn" class="btn btn-primary" type="submit">
+                  Request Unlock Settings Change
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <p>
+          <strong>Privacy &amp; Scope:</strong> All Sift rules, timers, and settings stay
+          100% local in your browser with zero telemetry or network requests. Sift is a
+          self-control tool, not tamper-proof parental control software.
+        </p>
+      </footer>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

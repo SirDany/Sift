@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Welcome to Sift</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="onboarding">
+      <header class="hero sketch-card">
+        <div id="onboarding-mascot" class="mascot-stage"></div>
+        <div class="hero-copy">
+          <span class="kicker">Local Digital-Environment Companion</span>
+          <h1>Meet your distraction-eating forest spirit</h1>
+          <p>
+            This strange, snuffling little creature lives in your browser and happily
+            devours engagement bait—so you can watch what you actually came for.
+          </p>
+          <div id="perm-warning" class="perm-warning hidden">
+            <span>YouTube host access is needed before Sift can tidy up pages.</span>
+            <button id="grant-yt-perms" class="btn btn-warn" type="button">
+              Grant YouTube Access
+            </button>
+          </div>
+          <div class="hero-actions">
+            <a
+              id="go-subscriptions"
+              class="btn btn-primary"
+              href="https://www.youtube.com/feed/subscriptions"
+            >
+              Open YouTube Subscriptions
+            </a>
+            <button id="open-settings-btn" class="btn btn-secondary" type="button">
+              Customize in Sift Settings
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <section class="pillars">
+        <article class="pillar sketch-card" data-pillar="devours">
+          <div class="pillar-head">
+            <div id="pillar-munch-mascot" class="mascot-stage"></div>
+            <div>
+              <h2>What it devours</h2>
+              <p class="pillar-sub">Gone before you click without thinking</p>
+            </div>
+          </div>
+          <ul>
+            <li><strong>Homepage feed:</strong> redirects straight to Subscriptions.</li>
+            <li><strong>Shorts &amp; Playables:</strong> blocked at both URL and shelf level.</li>
+            <li><strong>Trending / Explore:</strong> kept off your navigation and route bar.</li>
+            <li><strong>Autoplay &amp; End Screens:</strong> switched off when a video ends.</li>
+          </ul>
+        </article>
+
+        <article class="pillar sketch-card" data-pillar="preserves">
+          <div class="pillar-head">
+            <div id="pillar-snuffle-mascot" class="mascot-stage"></div>
+            <div>
+              <h2>What it leaves alone</h2>
+              <p class="pillar-sub">Intentional discovery stays untouched</p>
+            </div>
+          </div>
+          <ul>
+            <li><strong>Subscriptions feed:</strong> native ordering and filters stay intact.</li>
+            <li><strong>Search &amp; results:</strong> look up any topic freely.</li>
+            <li><strong>Watch pages &amp; playlists:</strong> playback and contextual related videos remain visible.</li>
+            <li><strong>Channels:</strong> visit creators directly whenever you choose.</li>
+          </ul>
+        </article>
+
+        <article class="pillar sketch-card" data-pillar="friction">
+          <div class="pillar-head">
+            <div id="pillar-wait-mascot" class="mascot-stage"></div>
+            <div>
+              <h2>Deliberate unlock friction</h2>
+              <p class="pillar-sub">Hard to undo on impulse</p>
+            </div>
+          </div>
+          <ul>
+            <li><strong>No toolbar off-switch:</strong> the popup only shows status and Settings.</li>
+            <li><strong>60-second countdown:</strong> survives closing tabs or restarting.</li>
+            <li><strong>Confirmation phrase:</strong> type the generated phrase manually.</li>
+            <li><strong>15-minute expiry:</strong> restrictions automatically return afterwards.</li>
+          </ul>
+        </article>
+      </section>
+
+      <footer class="privacy-note sketch-card">
+        <strong>100% local &amp; private:</strong> No accounts, no analytics, no external
+        requests, and no browsing history collection. Everything stays on your device.
+      </footer>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

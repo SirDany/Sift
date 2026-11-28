@@ -1,0 +1,162 @@
+/**
+ * Centralized, documented selector registry for YouTube Desktop and Mobile (`m.youtube.com`).
+ *
+ * Guidelines for maintenance:
+ * - Prefer semantic attributes (`is-shorts`, `page-subtype="home"`, `href^="/shorts/"`,
+ *   `aria-checked`) over brittle generated class names.
+ * - Pair structural selectors with semantic verification in `dom.ts` so changes to
+ *   YouTube's layout fail open rather than hiding subscriptions, search, or playback.
+ */
+export const YOUTUBE_SELECTORS = {
+  /**
+   * Direct Shorts shelf containers across desktop and mobile YouTube.
+   * Fallback generic shelf tags (`ytd-rich-shelf-renderer`, `grid-shelf-view-model`)
+   * are verified semantically before hiding.
+   */
+  shortsShelfDirect: [
+    'ytd-reel-shelf-renderer',
+    'ytd-rich-shelf-renderer[is-shorts]',
+    'ytm-reel-shelf-renderer',
+  ],
+  shortsShelfCandidates: [
+    'ytd-rich-shelf-renderer',
+    'grid-shelf-view-model',
+    'ytm-rich-section-renderer',
+  ],
+
+  /**
+   * Navigation entries pointing to Shorts in the left sidebar, mini guide,
+   * channel tabs, and mobile bottom pivot bar.
+   */
+  shortsNavLinks: [
+    'ytd-guide-entry-renderer a[title="Shorts"]',
+    'ytd-mini-guide-entry-renderer a[title="Shorts"]',
+    'ytd-guide-entry-renderer a[href="/shorts"]',
+    'ytd-mini-guide-entry-renderer a[href="/shorts"]',
+    'yt-tab-shape[tab-title="Shorts"]',
+    'tp-yt-paper-tab',
+    'ytm-pivot-bar-item-renderer',
+  ],
+
+  /**
+   * Feed/search video card containers that may contain a Shorts link (`/shorts/<id>`).
+   */
+  videoCardContainers: [
+    'ytd-rich-item-renderer',
+    'ytd-video-renderer',
+    'ytd-grid-video-renderer',
+    'ytd-compact-video-renderer',
+    'ytm-video-with-context-renderer',
+    'ytm-compact-video-renderer',
+  ],
+
+  /**
+   * Anchor selector used to detect Shorts links inside cards, shelves, or nav items.
+   */
+  shortsAnchor: 'a[href="/shorts"], a[href^="/shorts/"]',
+
+  /**
+   * Playables shelves and navigation links.
+   */
+  playablesCandidates: [
+    'ytd-rich-shelf-renderer',
+    'grid-shelf-view-model',
+    'ytd-guide-entry-renderer',
+    'ytm-rich-section-renderer',
+  ],
+  playablesAnchor: 'a[href^="/playables"], a[href*="/gaming/playables"]',
+
+  /**
+   * Homepage recommendation container (`/`). Must NOT match `/feed/subscriptions`.
+   */
+  homeFeed: [
+    'ytd-browse[page-subtype="home"]',
+    'ytd-browse[page-subtype="home"] ytd-rich-grid-renderer',
+    'ytm-browse[page-subtype="home"]',
+  ],
+
+  /**
+   * Explore / Trending navigation entries and sidebar section.
+   * Semantic checks ensure the Subscriptions section is never affected.
+   */
+  exploreGuideEntries: [
+    'ytd-guide-entry-renderer',
+    'ytd-mini-guide-entry-renderer',
+    'ytm-pivot-bar-item-renderer',
+  ],
+  exploreGuideSections: ['ytd-guide-section-renderer'],
+  exploreAnchor:
+    'a[href="/feed/trending"], a[href^="/feed/trending?"], a[href="/feed/explore"], a[href="/trending"], a[href="/explore"], a[href="/gaming"]',
+
+  /**
+   * Player end-screen cards, overlays, and autonav up-next overlay.
+   */
+  endScreens: [
+    '.ytp-ce-element',
+    '.html5-endscreen',
+    '.ytp-endscreen-content',
+    '.ytp-suggestion-set',
+    '.ytp-autonav-endscreen-upnext-container',
+  ],
+
+  /**
+   * Player autoplay toggle button (checked state means autoplay is ON).
+   */
+  autoplayToggleEnabled: [
+    'button.ytp-autonav-toggle-button[aria-checked="true"]',
+    '.ytp-autonav-toggle-button[aria-checked="true"]',
+  ],
+  autoplayContainer: ['.ytp-autonav-toggle-button-container'],
+
+  /**
+   * Video comments section on watch pages (optional distraction control).
+   */
+  comments: [
+    '#comments',
+    'ytd-comments#comments',
+    'ytm-comment-section-header-renderer',
+    'ytm-comments-entry-point-header-renderer',
+  ],
+
+  /**
+   * Live chat container on watch pages / premieres (optional distraction control).
+   */
+  liveChat: ['#chat-container', 'ytd-live-chat-frame', '#chat'],
+
+  /**
+   * Recommendation Mixes / Radio playlists (`start_radio=1` or `list=RD...`).
+   */
+  mixDirect: ['ytd-radio-renderer', 'ytd-compact-radio-renderer'],
+  mixCandidates: [
+    'ytd-rich-item-renderer',
+    'ytd-compact-video-renderer',
+    'yt-lockup-view-model',
+    'ytm-compact-radio-renderer',
+  ],
+  mixAnchor: 'a[href*="start_radio=1"], a[href*="list=RD"]',
+
+  /**
+   * Contextual related videos sidebar on `/watch`. Kept visible by default!
+   */
+  relatedSidebar: [
+    '#secondary #related',
+    'ytd-watch-next-secondary-results-renderer',
+    '#related',
+  ],
+  relatedVideoItems: [
+    '#secondary #related ytd-compact-video-renderer',
+    '#secondary #related yt-lockup-view-model',
+    'ytd-watch-next-secondary-results-renderer ytd-compact-video-renderer',
+    'ytd-watch-next-secondary-results-renderer yt-lockup-view-model',
+  ],
+
+  /**
+   * Watch page current video channel owner link (used when relatedVideosMode === 'same-channel').
+   */
+  watchOwnerChannelLinks: [
+    'ytd-watch-metadata ytd-video-owner-renderer a[href^="/@"]',
+    'ytd-watch-metadata ytd-video-owner-renderer a[href^="/channel/"]',
+    'ytd-watch-metadata ytd-channel-name a[href]',
+    '#owner ytd-channel-name a[href]',
+  ],
+} as const;
