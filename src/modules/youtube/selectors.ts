@@ -217,9 +217,16 @@ export const YOUTUBE_SELECTORS = {
   ],
 
   /**
-   * Metadata spans under subscription video titles (views, upload date, etc.).
-   * Covers both Polymer `#metadata-line` and modern `yt-content-metadata-view-model`.
+   * Metadata containers and spans under subscription video titles (views, upload date, etc.).
+   * Covers Polymer `#metadata-line`, ViewModel metadata blocks, and compact icon-only counters.
    */
+  subscriptionMetadataContainers: [
+    'yt-content-metadata-view-model',
+    'yt-lockup-metadata-view-model',
+    'ytd-video-meta-block',
+    '#metadata-line',
+    '#metadata',
+  ],
   subscriptionMetadataItems: [
     '#metadata-line span.inline-metadata-item',
     'ytd-video-meta-block #metadata-line span',

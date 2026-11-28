@@ -515,4 +515,80 @@ describe('YouTube DOM restrictions', () => {
     expect(document.getElementById('w-factoid')?.getAttribute('data-sift-hidden')).toBe('true');
     expect(document.getElementById('w-de-date')?.hasAttribute('data-sift-hidden')).toBe(false);
   });
+
+  it('hides compact icon-only view counts (▷ 65K  3h ago) while preserving channel, verified badge, duration, and date', () => {
+    document.body.innerHTML = `
+      <ytd-browse page-subtype="subscriptions">
+        <ytd-rich-item-renderer id="compact-wrapped">
+          <ytd-thumbnail>
+            <ytd-thumbnail-overlay-time-status-renderer>
+              <span id="dur-1">12:34</span>
+            </ytd-thumbnail-overlay-time-status-renderer>
+          </ytd-thumbnail>
+          <yt-lockup-metadata-view-model>
+            <h3><a id="title-1" href="/watch?v=1">I Woke Up at 5am for Japan's Biggest Morning Market</a></h3>
+            <yt-content-metadata-view-model>
+              <div>
+                <a id="chan-1" href="/@abroadinjapan">Abroad in Japan</a>
+                <ytd-badge-supported-renderer id="verified-1" aria-label="Verified"><svg></svg></ytd-badge-supported-renderer>
+                <span id="views-wrap-1"><svg></svg><span>65K</span></span>
+                <span id="time-1">3h ago</span>
+              </div>
+            </yt-content-metadata-view-model>
+          </yt-lockup-metadata-view-model>
+        </ytd-rich-item-renderer>
+
+        <ytd-rich-item-renderer id="compact-sibling">
+          <yt-lockup-metadata-view-model>
+            <h3><a id="title-2" href="/watch?v=2">Another Video 100</a></h3>
+            <yt-content-metadata-view-model>
+              <div>
+                <span id="chan-2">Channel Two</span>
+                <span id="verified-2" aria-label="Verified"><svg></svg></span>
+                <yt-icon id="play-icon-2"><svg></svg></yt-icon>
+                <span id="views-num-2">65K</span>
+                <span id="time-2">3h ago</span>
+              </div>
+            </yt-content-metadata-view-model>
+          </yt-lockup-metadata-view-model>
+        </ytd-rich-item-renderer>
+      </ytd-browse>
+    `;
+
+    const cfg = applyConfigPatch(normalizeConfig(undefined), {
+      sites: { youtube: { hideSubscriptionViewCounts: true } },
+    });
+    const effective = computeEffectiveState(
+      cfg,
+      { pendingChallenge: null, activeUnlocks: [] },
+      now,
+    );
+
+    applyYouTubeDomRestrictions(
+      document,
+      new URL('https://www.youtube.com/feed/subscriptions'),
+      effective,
+    );
+
+    // Variant A: wrapped icon + number hidden together
+    expect(document.getElementById('views-wrap-1')?.getAttribute('data-sift-hidden')).toBe(
+      'true',
+    );
+    expect(document.getElementById('chan-1')?.hasAttribute('data-sift-hidden')).toBe(false);
+    expect(document.getElementById('verified-1')?.hasAttribute('data-sift-hidden')).toBe(false);
+    expect(document.getElementById('time-1')?.hasAttribute('data-sift-hidden')).toBe(false);
+    expect(document.getElementById('dur-1')?.hasAttribute('data-sift-hidden')).toBe(false);
+
+    // Variant B: sibling play icon + number both hidden; verified badge + title + time untouched
+    expect(document.getElementById('play-icon-2')?.getAttribute('data-sift-hidden')).toBe(
+      'true',
+    );
+    expect(document.getElementById('views-num-2')?.getAttribute('data-sift-hidden')).toBe(
+      'true',
+    );
+    expect(document.getElementById('verified-2')?.hasAttribute('data-sift-hidden')).toBe(false);
+    expect(document.getElementById('chan-2')?.hasAttribute('data-sift-hidden')).toBe(false);
+    expect(document.getElementById('time-2')?.hasAttribute('data-sift-hidden')).toBe(false);
+    expect(document.getElementById('title-2')?.hasAttribute('data-sift-hidden')).toBe(false);
+  });
 });

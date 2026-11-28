@@ -11,6 +11,12 @@ const WATCHED_DIMMED_ATTR = 'data-sift-watched-dimmed';
 const VIEW_COUNT_TEXT_RE =
   /^(?:[\d.,\s\u00a0\u202f]+(?:[kmb]|tsd\.?|mio\.?|mrd\.?|mil\.?|mln\.?|md\.?|mld\.?)?\s*(?:de\s+)?(?:views?|aufrufe?|vues?|vistas?|visualizzazioni|visualiza[çc][õo]es|weergaven|wy[śs]wietle[ńn]|watching|waiting|zuschauer|wartende)|no\s+views|keine\s+aufrufe|aucune\s+vue|sin\s+vistas)$/i;
 
+const COMPACT_VIEW_NUMBER_RE =
+  /^\d[\d.,\s\u00a0\u202f]*(?:[kmb]|tsd\.?|mio\.?|mrd\.?|mil\.?|mln\.?|md\.?|mld\.?)?$/i;
+
+const RELATIVE_TIME_HINT_RE =
+  /\b(?:\d+\s*(?:[smhdwy]|mo|min|mins|hr|hrs|sec|secs|std\.?|tag(?:en?)?|wochen?|monat(?:en?)?|jahr(?:en?)?|hours?|days?|weeks?|months?|years?)\b|\bago\b|\bvor\b|\bil y a\b|\bhace\b)/i;
+
 const COLLAB_BYLINE_TEXT_RE =
   /\b(?:and|und|et|y|e|en)\s+\d+\s+(?:more|others?|weitere[rn]?|autres?|m[aá]s|altri|meer)\b/i;
 
@@ -349,16 +355,93 @@ function isWhitespaceOnlySpan(el: Element | null): el is Element {
   return raw.length > 0 && raw.trim() === '';
 }
 
-function getOutermostSameTextSpan(el: Element, normalizedText: string): Element {
-  let current = el;
-  while (
-    current.parentElement &&
-    current.parentElement.tagName.toLowerCase() === 'span' &&
-    current.parentElement.textContent?.trim() === normalizedText
+function isInsideExcludedMetadataContext(el: Element): boolean {
+  return Boolean(
+    el.closest(
+      '#video-title, #video-title-link, h3, ytd-channel-name, a[href^="/@"], a[href^="/channel/"], a[href^="/c/"], a[href^="/user/"], ytd-thumbnail, yt-thumbnail-view-model, ytd-thumbnail-overlay-time-status-renderer, badge-shape',
+    ),
+  );
+}
+
+function isVerifiedBadge(el: Element): boolean {
+  if (
+    el.matches(
+      'ytd-badge-supported-renderer, .badge-style-type-verified, [class*="verified"]',
+    )
   ) {
-    current = current.parentElement;
+    return true;
+  }
+  const ownLabel = el.getAttribute('aria-label') ?? '';
+  if (/verified|bestätigt|vérifié|verificado|official/i.test(ownLabel)) {
+    return true;
+  }
+  for (const child of el.querySelectorAll('[aria-label]')) {
+    const label = child.getAttribute('aria-label') ?? '';
+    if (/verified|bestätigt|vérifié|verificado|official/i.test(label)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isInlineIconOnlyElement(el: Element | null): el is Element {
+  if (!el || isVerifiedBadge(el)) {
+    return false;
+  }
+  if ((el.textContent?.trim() ?? '') !== '') {
+    return false;
+  }
+  const tag = el.tagName.toLowerCase();
+  if (tag === 'svg' || tag === 'yt-icon' || tag === 'yt-icon-shape') {
+    return true;
+  }
+  return Boolean(el.querySelector('svg, yt-icon, yt-icon-shape'));
+}
+
+function getOutermostSameTextContainer(
+  el: Element,
+  normalizedText: string,
+  boundaryRoot?: Element,
+): Element {
+  let current = el;
+  while (current.parentElement && current.parentElement !== boundaryRoot) {
+    const parent = current.parentElement;
+    const tag = parent.tagName.toLowerCase();
+    if (tag !== 'span' && tag !== 'div' && tag !== 'yt-formatted-string') {
+      break;
+    }
+    if (isInsideExcludedMetadataContext(parent)) {
+      break;
+    }
+    if ((parent.textContent?.trim() ?? '') !== normalizedText) {
+      break;
+    }
+    current = parent;
   }
   return current;
+}
+
+function hideElementAndAdjacentMarkers(
+  target: Element,
+  reason: string,
+  hideWhitespaceSpacers = false,
+): void {
+  markHidden(target, reason);
+
+  if (isInlineIconOnlyElement(target.previousElementSibling)) {
+    markHidden(target.previousElementSibling, reason);
+  }
+
+  const next = target.nextElementSibling;
+  const prev = target.previousElementSibling;
+  if (isDelimiterElement(next) || (hideWhitespaceSpacers && isWhitespaceOnlySpan(next))) {
+    markHidden(next, reason);
+  } else if (
+    isDelimiterElement(prev) ||
+    (hideWhitespaceSpacers && isWhitespaceOnlySpan(prev))
+  ) {
+    markHidden(prev, reason);
+  }
 }
 
 function applySubscriptionViewCountDom(
@@ -372,18 +455,85 @@ function applySubscriptionViewCountDom(
   }
 
   for (const root of getSubscriptionsRoots(doc)) {
+    for (const container of queryAllSafe(
+      root,
+      YOUTUBE_SELECTORS.subscriptionMetadataContainers,
+    )) {
+      if (isInsideExcludedMetadataContext(container)) {
+        continue;
+      }
+
+      // Pass 1: Elements carrying explicit view-count aria-labels (e.g. "65K views").
+      for (const labeled of container.querySelectorAll('[aria-label]')) {
+        if (isInsideExcludedMetadataContext(labeled)) {
+          continue;
+        }
+        const label = labeled.getAttribute('aria-label')?.trim() ?? '';
+        if (!label || !VIEW_COUNT_TEXT_RE.test(label)) {
+          continue;
+        }
+        const text = labeled.textContent?.trim() ?? '';
+        const target = text
+          ? getOutermostSameTextContainer(labeled, text, container)
+          : labeled;
+        hideElementAndAdjacentMarkers(target, 'subs-views');
+      }
+
+      // Pass 2: Text nodes / spans matching localized counts or compact icon-only counts ("▷ 65K").
+      const containerHasTimeHint = RELATIVE_TIME_HINT_RE.test(
+        container.textContent ?? '',
+      );
+
+      for (const item of container.querySelectorAll('span, div, yt-formatted-string')) {
+        if (
+          item.hasAttribute(HIDDEN_ATTR) ||
+          item.closest(`[${HIDDEN_ATTR}="true"]`) ||
+          isInsideExcludedMetadataContext(item)
+        ) {
+          continue;
+        }
+
+        const text = item.textContent?.trim() ?? '';
+        if (!text) {
+          continue;
+        }
+
+        const isVerboseViewCount = VIEW_COUNT_TEXT_RE.test(text);
+        let isCompactViewCount = false;
+
+        if (!isVerboseViewCount && COMPACT_VIEW_NUMBER_RE.test(text)) {
+          const targetCandidate = getOutermostSameTextContainer(item, text, container);
+          const hasEmbeddedIcon = Boolean(
+            targetCandidate.querySelector('svg, yt-icon, yt-icon-shape'),
+          );
+          const hasLeadingIcon = isInlineIconOnlyElement(
+            targetCandidate.previousElementSibling,
+          );
+          if (hasEmbeddedIcon || hasLeadingIcon || containerHasTimeHint) {
+            isCompactViewCount = true;
+          }
+        }
+
+        if (!isVerboseViewCount && !isCompactViewCount) {
+          continue;
+        }
+
+        const target = getOutermostSameTextContainer(item, text, container);
+        hideElementAndAdjacentMarkers(target, 'subs-views');
+      }
+    }
+
+    // Fallback pass for standalone `#metadata-line` items outside the standard containers.
     for (const item of queryAllSafe(root, YOUTUBE_SELECTORS.subscriptionMetadataItems)) {
+      if (item.hasAttribute(HIDDEN_ATTR) || isInsideExcludedMetadataContext(item)) {
+        continue;
+      }
       const text = item.textContent?.trim() ?? '';
       if (!text || !VIEW_COUNT_TEXT_RE.test(text)) {
         continue;
       }
-      const target = getOutermostSameTextSpan(item, text);
-      markHidden(target, 'subs-views');
-      if (isDelimiterElement(target.nextElementSibling)) {
-        markHidden(target.nextElementSibling, 'subs-views');
-      } else if (isDelimiterElement(target.previousElementSibling)) {
-        markHidden(target.previousElementSibling, 'subs-views');
-      }
+      const target = getOutermostSameTextContainer(item, text);
+      hideElementAndAdjacentMarkers(target, 'subs-views');
     }
   }
 }
@@ -446,20 +596,21 @@ function applyWatchEngagementDom(doc: Document, url: URL, enabled: boolean): voi
 
   for (const span of queryAllSafe(doc, YOUTUBE_SELECTORS.watchInfoTextSpans)) {
     const text = span.textContent?.trim() ?? '';
-    if (text && VIEW_COUNT_TEXT_RE.test(text)) {
-      const target = getOutermostSameTextSpan(span, text);
-      markHidden(target, 'watch-engagement');
-      if (
-        isDelimiterElement(target.nextElementSibling) ||
-        isWhitespaceOnlySpan(target.nextElementSibling)
-      ) {
-        markHidden(target.nextElementSibling, 'watch-engagement');
-      } else if (
-        isDelimiterElement(target.previousElementSibling) ||
-        isWhitespaceOnlySpan(target.previousElementSibling)
-      ) {
-        markHidden(target.previousElementSibling, 'watch-engagement');
-      }
+    if (!text) {
+      continue;
+    }
+    const label = span.getAttribute('aria-label')?.trim() ?? '';
+    const matchesCompact =
+      COMPACT_VIEW_NUMBER_RE.test(text) &&
+      (Boolean(span.querySelector('svg, yt-icon, yt-icon-shape')) ||
+        isInlineIconOnlyElement(span.previousElementSibling));
+    if (
+      VIEW_COUNT_TEXT_RE.test(text) ||
+      (label && VIEW_COUNT_TEXT_RE.test(label)) ||
+      matchesCompact
+    ) {
+      const target = getOutermostSameTextContainer(span, text);
+      hideElementAndAdjacentMarkers(target, 'watch-engagement', true);
     }
   }
 }

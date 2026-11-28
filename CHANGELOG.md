@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.2] - 2026-11-28
+
+### Fixed
+- Added detection for YouTube's compact icon-only view counters (`▷ 65K` without the word `"views"`), hiding both the play icon and count while preserving channel names, verified badges, durations, and upload times.
+
 ## [0.2.1] - 2026-11-28
 
 ### Fixed
