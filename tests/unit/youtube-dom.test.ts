@@ -411,4 +411,108 @@ describe('YouTube DOM restrictions', () => {
     );
     expect(document.getElementById('share-btn')?.hasAttribute('data-sift-hidden')).toBe(false);
   });
+
+  it('hides German, French, and nested modern ViewModel view counts across multiple browse containers', () => {
+    document.body.innerHTML = `
+      <ytd-browse page-subtype="subscriptions" hidden>
+        <ytd-rich-item-renderer>
+          <yt-content-metadata-view-model>
+            <span id="stale-views">123 Aufrufe</span>
+          </yt-content-metadata-view-model>
+        </ytd-rich-item-renderer>
+      </ytd-browse>
+
+      <ytd-browse page-subtype="subscriptions">
+        <ytd-rich-item-renderer>
+          <yt-content-metadata-view-model>
+            <div>
+              <span id="de-outer"><span>542 Tsd. Aufrufe</span></span>
+              <span id="de-sep">•</span>
+              <span id="de-date"><span>vor 3 Stunden</span></span>
+            </div>
+          </yt-content-metadata-view-model>
+        </ytd-rich-item-renderer>
+
+        <ytd-rich-item-renderer>
+          <yt-lockup-metadata-view-model>
+            <div>
+              <span id="mio-views">1,2 Mio. Aufrufe</span>
+              <span id="mio-sep">·</span>
+              <span id="mio-date">vor 2 Tagen</span>
+            </div>
+            <div>
+              <span id="fr-views">1,2 M de vues</span>
+              <span id="nbsp-views">12\u202f345 Aufrufe</span>
+              <span id="zero-views">Keine Aufrufe</span>
+            </div>
+          </yt-lockup-metadata-view-model>
+        </ytd-rich-item-renderer>
+      </ytd-browse>
+    `;
+
+    const cfg = applyConfigPatch(normalizeConfig(undefined), {
+      sites: { youtube: { hideSubscriptionViewCounts: true } },
+    });
+    const effective = computeEffectiveState(
+      cfg,
+      { pendingChallenge: null, activeUnlocks: [] },
+      now,
+    );
+
+    applyYouTubeDomRestrictions(
+      document,
+      new URL('https://www.youtube.com/feed/subscriptions'),
+      effective,
+    );
+
+    expect(document.getElementById('de-outer')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(document.getElementById('de-sep')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(document.getElementById('de-date')?.hasAttribute('data-sift-hidden')).toBe(false);
+
+    expect(document.getElementById('mio-views')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(document.getElementById('mio-sep')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(document.getElementById('mio-date')?.hasAttribute('data-sift-hidden')).toBe(false);
+
+    expect(document.getElementById('fr-views')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(document.getElementById('nbsp-views')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(document.getElementById('zero-views')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(document.getElementById('stale-views')?.hasAttribute('data-sift-hidden')).toBe(false);
+  });
+
+  it('hides watch-page localized view counts, spacers, factoids, and tooltips while keeping upload date', () => {
+    document.body.innerHTML = `
+      <ytd-watch-metadata>
+        <ytd-watch-info-text>
+          <div id="info">
+            <span id="w-de-views">1,2 Mio. Aufrufe</span>
+            <span id="w-spacer">  </span>
+            <span id="w-de-date">25.11.2026</span>
+          </div>
+          <tp-yt-paper-tooltip id="w-tooltip">1.234.567 Aufrufe</tp-yt-paper-tooltip>
+        </ytd-watch-info-text>
+        <view-count-factoid-renderer id="w-factoid">1.2M views</view-count-factoid-renderer>
+      </ytd-watch-metadata>
+    `;
+
+    const cfg = applyConfigPatch(normalizeConfig(undefined), {
+      sites: { youtube: { hideWatchEngagement: true } },
+    });
+    const effective = computeEffectiveState(
+      cfg,
+      { pendingChallenge: null, activeUnlocks: [] },
+      now,
+    );
+
+    applyYouTubeDomRestrictions(
+      document,
+      new URL('https://www.youtube.com/watch?v=xyz'),
+      effective,
+    );
+
+    expect(document.getElementById('w-de-views')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(document.getElementById('w-spacer')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(document.getElementById('w-tooltip')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(document.getElementById('w-factoid')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(document.getElementById('w-de-date')?.hasAttribute('data-sift-hidden')).toBe(false);
+  });
 });

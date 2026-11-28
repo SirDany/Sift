@@ -9,7 +9,7 @@ const RELATED_FILTERED_ATTR = 'data-sift-related-filtered';
 const WATCHED_DIMMED_ATTR = 'data-sift-watched-dimmed';
 
 const VIEW_COUNT_TEXT_RE =
-  /^(?:[\d.,\s\u00a0]+[kmbKMB]?\s+(?:views?|aufrufe?|vues?|vistas?|visualizzazioni|visualiza[çc][õo]es|weergaven|wy[śs]wietle[ńn]|watching|zuschauer)|no\s+views|keine\s+aufrufe|aucune\s+vue|sin\s+vistas)$/i;
+  /^(?:[\d.,\s\u00a0\u202f]+(?:[kmb]|tsd\.?|mio\.?|mrd\.?|mil\.?|mln\.?|md\.?|mld\.?)?\s*(?:de\s+)?(?:views?|aufrufe?|vues?|vistas?|visualizzazioni|visualiza[çc][õo]es|weergaven|wy[śs]wietle[ńn]|watching|waiting|zuschauer|wartende)|no\s+views|keine\s+aufrufe|aucune\s+vue|sin\s+vistas)$/i;
 
 const COLLAB_BYLINE_TEXT_RE =
   /\b(?:and|und|et|y|e|en)\s+\d+\s+(?:more|others?|weitere[rn]?|autres?|m[aá]s|altri|meer)\b/i;
@@ -287,8 +287,11 @@ export function enforceAutoplayDisabled(
   return false;
 }
 
-function getSubscriptionsRoot(doc: Document): ParentNode {
-  return doc.querySelector(YOUTUBE_SELECTORS.subscriptionsBrowse) ?? doc;
+function getSubscriptionsRoots(doc: Document): ParentNode[] {
+  const active = Array.from(
+    doc.querySelectorAll(`${YOUTUBE_SELECTORS.subscriptionsBrowse}:not([hidden])`),
+  );
+  return active.length > 0 ? active : [doc];
 }
 
 function isSubscriptionsPage(url: URL): boolean {
@@ -317,24 +320,45 @@ function applyDimWatchedDom(doc: Document, url: URL, enabled: boolean): void {
     return;
   }
 
-  const root = getSubscriptionsRoot(doc);
-  for (const card of queryAllSafe(root, YOUTUBE_SELECTORS.subscriptionsCards)) {
-    for (const seg of queryAllSafe(card, YOUTUBE_SELECTORS.watchedProgressSegments)) {
-      const pct = parseWatchedPercent(seg);
-      if (pct !== null && pct >= 60) {
-        card.setAttribute(WATCHED_DIMMED_ATTR, 'true');
-        break;
+  for (const root of getSubscriptionsRoots(doc)) {
+    for (const card of queryAllSafe(root, YOUTUBE_SELECTORS.subscriptionsCards)) {
+      for (const seg of queryAllSafe(card, YOUTUBE_SELECTORS.watchedProgressSegments)) {
+        const pct = parseWatchedPercent(seg);
+        if (pct !== null && pct >= 60) {
+          card.setAttribute(WATCHED_DIMMED_ATTR, 'true');
+          break;
+        }
       }
     }
   }
 }
 
-function isDelimiterSpan(el: Element | null): el is Element {
-  if (!el || el.tagName.toLowerCase() !== 'span') {
+function isDelimiterElement(el: Element | null): el is Element {
+  if (!el) {
     return false;
   }
   const text = el.textContent?.trim() ?? '';
   return text === '•' || text === '·';
+}
+
+function isWhitespaceOnlySpan(el: Element | null): el is Element {
+  if (!el || el.tagName.toLowerCase() !== 'span') {
+    return false;
+  }
+  const raw = el.textContent ?? '';
+  return raw.length > 0 && raw.trim() === '';
+}
+
+function getOutermostSameTextSpan(el: Element, normalizedText: string): Element {
+  let current = el;
+  while (
+    current.parentElement &&
+    current.parentElement.tagName.toLowerCase() === 'span' &&
+    current.parentElement.textContent?.trim() === normalizedText
+  ) {
+    current = current.parentElement;
+  }
+  return current;
 }
 
 function applySubscriptionViewCountDom(
@@ -347,17 +371,19 @@ function applySubscriptionViewCountDom(
     return;
   }
 
-  const root = getSubscriptionsRoot(doc);
-  for (const item of queryAllSafe(root, YOUTUBE_SELECTORS.subscriptionMetadataItems)) {
-    const text = item.textContent?.trim() ?? '';
-    if (!text || !VIEW_COUNT_TEXT_RE.test(text)) {
-      continue;
-    }
-    markHidden(item, 'subs-views');
-    if (isDelimiterSpan(item.nextElementSibling)) {
-      markHidden(item.nextElementSibling, 'subs-views');
-    } else if (isDelimiterSpan(item.previousElementSibling)) {
-      markHidden(item.previousElementSibling, 'subs-views');
+  for (const root of getSubscriptionsRoots(doc)) {
+    for (const item of queryAllSafe(root, YOUTUBE_SELECTORS.subscriptionMetadataItems)) {
+      const text = item.textContent?.trim() ?? '';
+      if (!text || !VIEW_COUNT_TEXT_RE.test(text)) {
+        continue;
+      }
+      const target = getOutermostSameTextSpan(item, text);
+      markHidden(target, 'subs-views');
+      if (isDelimiterElement(target.nextElementSibling)) {
+        markHidden(target.nextElementSibling, 'subs-views');
+      } else if (isDelimiterElement(target.previousElementSibling)) {
+        markHidden(target.previousElementSibling, 'subs-views');
+      }
     }
   }
 }
@@ -368,37 +394,38 @@ function applyCollabFilterDom(doc: Document, url: URL, enabled: boolean): void {
     return;
   }
 
-  const root = getSubscriptionsRoot(doc);
-  for (const card of queryAllSafe(root, YOUTUBE_SELECTORS.subscriptionsCards)) {
-    // Signal 1: Avatar stack rendered for co-uploaded / collaboration videos.
-    const hasAvatarStack =
-      queryAllSafe(card, YOUTUBE_SELECTORS.collabAvatarStacks).length > 0 ||
-      card.querySelectorAll('yt-avatar-shape').length > 1;
-    if (hasAvatarStack) {
-      markHidden(card, 'collab');
-      continue;
-    }
-
-    // Signal 2 & 3: Multiple distinct channel links or explicit collaborator count wording in byline.
-    const distinctChannels = new Set<string>();
-    let hasExplicitCollabText = false;
-
-    for (const byline of queryAllSafe(card, YOUTUBE_SELECTORS.collabBylineContainers)) {
-      const text = byline.textContent?.trim() ?? '';
-      if (text && COLLAB_BYLINE_TEXT_RE.test(text)) {
-        hasExplicitCollabText = true;
-        break;
+  for (const root of getSubscriptionsRoots(doc)) {
+    for (const card of queryAllSafe(root, YOUTUBE_SELECTORS.subscriptionsCards)) {
+      // Signal 1: Avatar stack rendered for co-uploaded / collaboration videos.
+      const hasAvatarStack =
+        queryAllSafe(card, YOUTUBE_SELECTORS.collabAvatarStacks).length > 0 ||
+        card.querySelectorAll('yt-avatar-shape').length > 1;
+      if (hasAvatarStack) {
+        markHidden(card, 'collab');
+        continue;
       }
-      for (const link of byline.querySelectorAll('a[href]')) {
-        const ch = normalizeChannelIdentifier(link.getAttribute('href'));
-        if (ch) {
-          distinctChannels.add(ch);
+
+      // Signal 2 & 3: Multiple distinct channel links or explicit collaborator count wording in byline.
+      const distinctChannels = new Set<string>();
+      let hasExplicitCollabText = false;
+
+      for (const byline of queryAllSafe(card, YOUTUBE_SELECTORS.collabBylineContainers)) {
+        const text = byline.textContent?.trim() ?? '';
+        if (text && COLLAB_BYLINE_TEXT_RE.test(text)) {
+          hasExplicitCollabText = true;
+          break;
+        }
+        for (const link of byline.querySelectorAll('a[href]')) {
+          const ch = normalizeChannelIdentifier(link.getAttribute('href'));
+          if (ch) {
+            distinctChannels.add(ch);
+          }
         }
       }
-    }
 
-    if (hasExplicitCollabText || distinctChannels.size >= 2) {
-      markHidden(card, 'collab');
+      if (hasExplicitCollabText || distinctChannels.size >= 2) {
+        markHidden(card, 'collab');
+      }
     }
   }
 }
@@ -420,11 +447,18 @@ function applyWatchEngagementDom(doc: Document, url: URL, enabled: boolean): voi
   for (const span of queryAllSafe(doc, YOUTUBE_SELECTORS.watchInfoTextSpans)) {
     const text = span.textContent?.trim() ?? '';
     if (text && VIEW_COUNT_TEXT_RE.test(text)) {
-      markHidden(span, 'watch-engagement');
-      if (isDelimiterSpan(span.nextElementSibling)) {
-        markHidden(span.nextElementSibling, 'watch-engagement');
-      } else if (isDelimiterSpan(span.previousElementSibling)) {
-        markHidden(span.previousElementSibling, 'watch-engagement');
+      const target = getOutermostSameTextSpan(span, text);
+      markHidden(target, 'watch-engagement');
+      if (
+        isDelimiterElement(target.nextElementSibling) ||
+        isWhitespaceOnlySpan(target.nextElementSibling)
+      ) {
+        markHidden(target.nextElementSibling, 'watch-engagement');
+      } else if (
+        isDelimiterElement(target.previousElementSibling) ||
+        isWhitespaceOnlySpan(target.previousElementSibling)
+      ) {
+        markHidden(target.previousElementSibling, 'watch-engagement');
       }
     }
   }

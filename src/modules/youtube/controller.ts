@@ -48,7 +48,7 @@ export function startYouTubeController(): () => void {
       return;
     }
     ensureYouTubeStyles(document);
-    syncRootYouTubeAttributes(document, effective);
+    syncRootYouTubeAttributes(document, effective, currentUrl);
     applyYouTubeDomRestrictions(document, currentUrl, effective, autoplayGuard);
   };
 

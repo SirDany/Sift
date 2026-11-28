@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-11-28
+
+### Fixed
+- Expanded Subscriptions and watch-page view-count hiding to match localized abbreviations (e.g., `Mio. Aufrufe`, `Tsd. Aufrufe`), narrow non-breaking spaces, modern `yt-content-metadata-view-model` nested spans, watch tooltips/factoids, and active SPA `ytd-browse` containers.
+
 ## [0.2.0] - 2026-11-28
 
 ### Added

@@ -218,9 +218,13 @@ export const YOUTUBE_SELECTORS = {
 
   /**
    * Metadata spans under subscription video titles (views, upload date, etc.).
+   * Covers both Polymer `#metadata-line` and modern `yt-content-metadata-view-model`.
    */
   subscriptionMetadataItems: [
     '#metadata-line span.inline-metadata-item',
+    'ytd-video-meta-block #metadata-line span',
+    'yt-content-metadata-view-model span',
+    'yt-lockup-metadata-view-model span',
     '.yt-content-metadata-view-model-wiz__metadata-row span',
     '.ytContentMetadataViewModelMetadataRow span',
   ],
@@ -252,11 +256,16 @@ export const YOUTUBE_SELECTORS = {
   ],
   watchViewCountDirect: [
     'ytd-video-view-count-renderer',
+    'view-count-factoid-renderer',
     '#count.ytd-video-primary-info-renderer',
     '.view-count',
+    'ytd-watch-info-text tp-yt-paper-tooltip',
   ],
   watchInfoTextSpans: [
-    'ytd-watch-info-text #info span',
+    'ytd-watch-info-text span',
     'ytd-watch-metadata #info span',
+    'ytd-watch-metadata #info-container span',
+    '#description-inner #info span',
+    'ytm-slim-video-information-renderer span',
   ],
 } as const;

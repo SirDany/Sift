@@ -20,6 +20,7 @@ export const ROOT_ATTRS = {
   hideSubsViews: 'data-sift-yt-hide-subs-views',
   hideCollabs: 'data-sift-yt-hide-collabs',
   hideWatchEngagement: 'data-sift-yt-hide-watch-engagement',
+  pageKind: 'data-sift-yt-page',
 } as const;
 
 export function buildYouTubeStylesheet(): string {
@@ -109,12 +110,22 @@ html[${ROOT_ATTRS.hideWatchEngagement}="true"] :is(${watchEngagementSelectors}) 
   display: none !important;
 }
 
+html[${ROOT_ATTRS.hideSubsViews}="true"] [data-sift-reason="subs-views"] + span::before,
+html[${ROOT_ATTRS.hideWatchEngagement}="true"] [data-sift-reason="watch-engagement"] + span::before {
+  content: none !important;
+  display: none !important;
+  margin: 0 !important;
+}
+
 /* Subscriptions List View */
+html[${ROOT_ATTRS.subsList}="true"][${ROOT_ATTRS.pageKind}="subscriptions"] ytd-browse:not([hidden]) ytd-rich-grid-renderer,
 html[${ROOT_ATTRS.subsList}="true"] ytd-browse[page-subtype="subscriptions"] ytd-rich-grid-renderer {
   --ytd-rich-grid-items-per-row: 1 !important;
   --ytd-rich-grid-item-max-width: 960px !important;
 }
 
+html[${ROOT_ATTRS.subsList}="true"][${ROOT_ATTRS.pageKind}="subscriptions"] ytd-browse:not([hidden]) ytd-rich-grid-row,
+html[${ROOT_ATTRS.subsList}="true"][${ROOT_ATTRS.pageKind}="subscriptions"] ytd-browse:not([hidden]) ytd-rich-grid-row #contents,
 html[${ROOT_ATTRS.subsList}="true"] ytd-browse[page-subtype="subscriptions"] ytd-rich-grid-row,
 html[${ROOT_ATTRS.subsList}="true"] ytd-browse[page-subtype="subscriptions"] ytd-rich-grid-row #contents {
   display: flex !important;
@@ -123,12 +134,15 @@ html[${ROOT_ATTRS.subsList}="true"] ytd-browse[page-subtype="subscriptions"] ytd
   width: 100% !important;
 }
 
+html[${ROOT_ATTRS.subsList}="true"][${ROOT_ATTRS.pageKind}="subscriptions"] ytd-browse:not([hidden]) ytd-rich-item-renderer,
 html[${ROOT_ATTRS.subsList}="true"] ytd-browse[page-subtype="subscriptions"] ytd-rich-item-renderer {
   width: 100% !important;
   max-width: 960px !important;
   margin: 0 0 10px 0 !important;
 }
 
+html[${ROOT_ATTRS.subsList}="true"][${ROOT_ATTRS.pageKind}="subscriptions"] ytd-browse:not([hidden]) #dismissible.ytd-rich-grid-media,
+html[${ROOT_ATTRS.subsList}="true"][${ROOT_ATTRS.pageKind}="subscriptions"] ytd-browse:not([hidden]) yt-lockup-view-model > div,
 html[${ROOT_ATTRS.subsList}="true"] ytd-browse[page-subtype="subscriptions"] #dismissible.ytd-rich-grid-media,
 html[${ROOT_ATTRS.subsList}="true"] ytd-browse[page-subtype="subscriptions"] yt-lockup-view-model > div {
   display: flex !important;
@@ -137,6 +151,7 @@ html[${ROOT_ATTRS.subsList}="true"] ytd-browse[page-subtype="subscriptions"] yt-
   gap: 16px !important;
 }
 
+html[${ROOT_ATTRS.subsList}="true"][${ROOT_ATTRS.pageKind}="subscriptions"] ytd-browse:not([hidden]) :is(ytd-thumbnail, yt-thumbnail-view-model, .yt-lockup-view-model-wiz__content-image),
 html[${ROOT_ATTRS.subsList}="true"] ytd-browse[page-subtype="subscriptions"] :is(ytd-thumbnail, yt-thumbnail-view-model, .yt-lockup-view-model-wiz__content-image) {
   flex: 0 0 210px !important;
   width: 210px !important;
@@ -144,23 +159,28 @@ html[${ROOT_ATTRS.subsList}="true"] ytd-browse[page-subtype="subscriptions"] :is
 }
 
 /* Subscriptions Title-First Emphasis */
+html[${ROOT_ATTRS.subsTitleFirst}="true"][${ROOT_ATTRS.pageKind}="subscriptions"] ytd-browse:not([hidden]) :is(#video-title, a.yt-lockup-metadata-view-model-wiz__title, h3 a),
 html[${ROOT_ATTRS.subsTitleFirst}="true"] ytd-browse[page-subtype="subscriptions"] :is(#video-title, a.yt-lockup-metadata-view-model-wiz__title, h3 a) {
   font-size: 1.75rem !important;
   line-height: 1.3 !important;
   font-weight: 600 !important;
 }
 
+html[${ROOT_ATTRS.subsTitleFirst}="true"][${ROOT_ATTRS.pageKind}="subscriptions"] ytd-browse:not([hidden]) :is(ytd-thumbnail, yt-thumbnail-view-model, .yt-lockup-view-model-wiz__content-image),
 html[${ROOT_ATTRS.subsTitleFirst}="true"] ytd-browse[page-subtype="subscriptions"] :is(ytd-thumbnail, yt-thumbnail-view-model, .yt-lockup-view-model-wiz__content-image) {
   opacity: 0.86;
   filter: saturate(0.75);
   transition: opacity 0.15s ease, filter 0.15s ease;
 }
 
+html[${ROOT_ATTRS.subsTitleFirst}="true"][${ROOT_ATTRS.pageKind}="subscriptions"] ytd-browse:not([hidden]) ytd-rich-item-renderer:hover :is(ytd-thumbnail, yt-thumbnail-view-model, .yt-lockup-view-model-wiz__content-image),
 html[${ROOT_ATTRS.subsTitleFirst}="true"] ytd-browse[page-subtype="subscriptions"] ytd-rich-item-renderer:hover :is(ytd-thumbnail, yt-thumbnail-view-model, .yt-lockup-view-model-wiz__content-image) {
   opacity: 1;
   filter: none;
 }
 
+html[${ROOT_ATTRS.subsTitleFirst}="true"][${ROOT_ATTRS.pageKind}="subscriptions"]:not([${ROOT_ATTRS.subsList}="true"]) ytd-browse:not([hidden]) #dismissible.ytd-rich-grid-media,
+html[${ROOT_ATTRS.subsTitleFirst}="true"][${ROOT_ATTRS.pageKind}="subscriptions"]:not([${ROOT_ATTRS.subsList}="true"]) ytd-browse:not([hidden]) yt-lockup-view-model > div,
 html[${ROOT_ATTRS.subsTitleFirst}="true"]:not([${ROOT_ATTRS.subsList}="true"]) ytd-browse[page-subtype="subscriptions"] #dismissible.ytd-rich-grid-media,
 html[${ROOT_ATTRS.subsTitleFirst}="true"]:not([${ROOT_ATTRS.subsList}="true"]) ytd-browse[page-subtype="subscriptions"] yt-lockup-view-model > div {
   display: flex !important;
@@ -168,17 +188,21 @@ html[${ROOT_ATTRS.subsTitleFirst}="true"]:not([${ROOT_ATTRS.subsList}="true"]) y
   gap: 8px !important;
 }
 
+html[${ROOT_ATTRS.subsTitleFirst}="true"][${ROOT_ATTRS.pageKind}="subscriptions"]:not([${ROOT_ATTRS.subsList}="true"]) ytd-browse:not([hidden]) :is(ytd-thumbnail, yt-thumbnail-view-model, .yt-lockup-view-model-wiz__content-image),
 html[${ROOT_ATTRS.subsTitleFirst}="true"]:not([${ROOT_ATTRS.subsList}="true"]) ytd-browse[page-subtype="subscriptions"] :is(ytd-thumbnail, yt-thumbnail-view-model, .yt-lockup-view-model-wiz__content-image) {
   width: 82% !important;
   max-width: 82% !important;
 }
 
+html[${ROOT_ATTRS.subsList}="true"][${ROOT_ATTRS.subsTitleFirst}="true"][${ROOT_ATTRS.pageKind}="subscriptions"] ytd-browse:not([hidden]) #dismissible.ytd-rich-grid-media,
+html[${ROOT_ATTRS.subsList}="true"][${ROOT_ATTRS.subsTitleFirst}="true"][${ROOT_ATTRS.pageKind}="subscriptions"] ytd-browse:not([hidden]) yt-lockup-view-model > div,
 html[${ROOT_ATTRS.subsList}="true"][${ROOT_ATTRS.subsTitleFirst}="true"] ytd-browse[page-subtype="subscriptions"] #dismissible.ytd-rich-grid-media,
 html[${ROOT_ATTRS.subsList}="true"][${ROOT_ATTRS.subsTitleFirst}="true"] ytd-browse[page-subtype="subscriptions"] yt-lockup-view-model > div {
   flex-direction: row-reverse !important;
   justify-content: space-between !important;
 }
 
+html[${ROOT_ATTRS.subsList}="true"][${ROOT_ATTRS.subsTitleFirst}="true"][${ROOT_ATTRS.pageKind}="subscriptions"] ytd-browse:not([hidden]) :is(ytd-thumbnail, yt-thumbnail-view-model, .yt-lockup-view-model-wiz__content-image),
 html[${ROOT_ATTRS.subsList}="true"][${ROOT_ATTRS.subsTitleFirst}="true"] ytd-browse[page-subtype="subscriptions"] :is(ytd-thumbnail, yt-thumbnail-view-model, .yt-lockup-view-model-wiz__content-image) {
   flex: 0 0 150px !important;
   width: 150px !important;
@@ -209,10 +233,22 @@ function setBoolAttr(el: Element, attr: string, enabled: boolean): void {
 export function syncRootYouTubeAttributes(
   doc: Document,
   effective: EffectiveState,
+  url?: URL,
 ): void {
   const root = doc.documentElement;
   if (!root) {
     return;
+  }
+
+  if (url) {
+    const p = url.pathname.toLowerCase();
+    if (p === '/feed/subscriptions' || p.startsWith('/feed/subscriptions/')) {
+      root.setAttribute(ROOT_ATTRS.pageKind, 'subscriptions');
+    } else if (p === '/watch') {
+      root.setAttribute(ROOT_ATTRS.pageKind, 'watch');
+    } else {
+      root.removeAttribute(ROOT_ATTRS.pageKind);
+    }
   }
 
   const ytActive = effective.masterActive && effective.sites.youtube.enabled;
