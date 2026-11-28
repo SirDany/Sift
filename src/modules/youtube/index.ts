@@ -34,8 +34,9 @@ export const YOUTUBE_GROUPS: RestrictionGroupDefinition[] = [
       {
         key: 'hideHomeFeed',
         restrictionId: YOUTUBE_RESTRICTION_KEYS.hideHomeFeed,
-        label: 'Hide homepage recommendation feed',
-        description: 'Hides the home recommendation grid if the homepage is rendered.',
+        label: 'Hide homepage feed and Home button',
+        description:
+          'Hides the home recommendation grid and removes the left-sidebar Home navigation button.',
         kind: 'boolean',
       },
     ],
@@ -112,8 +113,9 @@ export const YOUTUBE_GROUPS: RestrictionGroupDefinition[] = [
       {
         key: 'hideExploreUi',
         restrictionId: YOUTUBE_RESTRICTION_KEYS.hideExploreUi,
-        label: 'Hide Trending & Explore navigation',
-        description: 'Hides Explore and Trending entries from the YouTube guide.',
+        label: 'Hide Explore & More from YouTube navigation',
+        description:
+          'Hides Explore, Trending, and More from YouTube sections from the YouTube sidebar.',
         kind: 'boolean',
       },
       {

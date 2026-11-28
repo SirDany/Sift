@@ -50,7 +50,16 @@ async function mockYouTubeRoutes(
         body: htmlPage(
           `
           <ytd-guide-section-renderer id="subs-nav">
-            <ytd-guide-entry-renderer><a href="/feed/subscriptions">Subscriptions</a></ytd-guide-entry-renderer>
+            <ytd-guide-entry-renderer id="home-nav-entry"><a href="/">Home</a></ytd-guide-entry-renderer>
+            <ytd-guide-entry-renderer id="subs-nav-entry"><a href="/feed/subscriptions">Subscriptions</a></ytd-guide-entry-renderer>
+          </ytd-guide-section-renderer>
+          <ytd-guide-section-renderer id="explore-sidebar-section">
+            <div id="guide-section-title">Explore</div>
+            <ytd-guide-entry-renderer><a href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ">Music</a></ytd-guide-entry-renderer>
+          </ytd-guide-section-renderer>
+          <ytd-guide-section-renderer id="more-yt-sidebar-section">
+            <div id="guide-section-title">More from YouTube</div>
+            <ytd-guide-entry-renderer><a href="https://music.youtube.com/">YouTube Music</a></ytd-guide-entry-renderer>
           </ytd-guide-section-renderer>
           <ytd-reel-shelf-renderer id="shorts-shelf"><a href="/shorts/s1">Short</a></ytd-reel-shelf-renderer>
           <ytd-rich-item-renderer id="sub-video"><a href="/watch?v=sub1">Subscribed Video</a></ytd-rich-item-renderer>
@@ -240,6 +249,10 @@ test.describe('Sift extension integration', () => {
       page.goto(`${YT_BASE}/`).catch(() => {}),
     ]);
     await expect(page.locator('#sub-video')).toBeVisible();
+    await expect(page.locator('#subs-nav-entry')).toBeVisible();
+    await expect(page.locator('#home-nav-entry')).toBeHidden();
+    await expect(page.locator('#explore-sidebar-section')).toBeHidden();
+    await expect(page.locator('#more-yt-sidebar-section')).toBeHidden();
     await expect(page.locator('#shorts-shelf')).toBeHidden();
 
     // 2. Search works normally

@@ -147,4 +147,121 @@ describe('YouTube DOM restrictions', () => {
       document.getElementById('other')?.getAttribute('data-sift-related-filtered'),
     ).toBe('true');
   });
+
+  it('hides sidebar Home button, modern Explore, and More from YouTube while preserving Subscriptions, You, Settings, and masthead logo', () => {
+    document.body.innerHTML = `
+      <ytd-masthead>
+        <a id="logo" href="/">YouTube</a>
+      </ytd-masthead>
+      <ytd-mini-guide-renderer>
+        <ytd-mini-guide-entry-renderer id="mini-home">
+          <a href="/">Home</a>
+        </ytd-mini-guide-entry-renderer>
+        <ytd-mini-guide-entry-renderer id="mini-subs">
+          <a href="/feed/subscriptions">Subscriptions</a>
+        </ytd-mini-guide-entry-renderer>
+      </ytd-mini-guide-renderer>
+      <ytd-guide-section-renderer id="primary-section">
+        <ytd-guide-entry-renderer id="sidebar-home">
+          <a id="endpoint" href="/">Home</a>
+        </ytd-guide-entry-renderer>
+        <ytd-guide-entry-renderer id="sidebar-subs">
+          <a id="endpoint" href="/feed/subscriptions">Subscriptions</a>
+        </ytd-guide-entry-renderer>
+      </ytd-guide-section-renderer>
+      <ytd-guide-section-renderer id="you-section">
+        <ytd-guide-entry-renderer>
+          <a href="/feed/history">History</a>
+        </ytd-guide-entry-renderer>
+        <ytd-guide-entry-renderer>
+          <a href="/feed/playlists">Playlists</a>
+        </ytd-guide-entry-renderer>
+      </ytd-guide-section-renderer>
+      <ytd-guide-section-renderer id="modern-explore-section">
+        <div id="guide-section-title">Entdecken</div>
+        <ytd-guide-entry-renderer>
+          <a href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ">Music</a>
+        </ytd-guide-entry-renderer>
+        <ytd-guide-entry-renderer>
+          <a href="/podcasts">Podcasts</a>
+        </ytd-guide-entry-renderer>
+      </ytd-guide-section-renderer>
+      <ytd-guide-section-renderer id="more-from-yt-section">
+        <div id="guide-section-title">More from YouTube</div>
+        <ytd-guide-entry-renderer>
+          <a href="/premium">YouTube Premium</a>
+        </ytd-guide-entry-renderer>
+        <ytd-guide-entry-renderer>
+          <a href="https://music.youtube.com/">YouTube Music</a>
+        </ytd-guide-entry-renderer>
+        <ytd-guide-entry-renderer>
+          <a href="https://www.youtubekids.com/">YouTube Kids</a>
+        </ytd-guide-entry-renderer>
+      </ytd-guide-section-renderer>
+      <ytd-guide-section-renderer id="settings-section">
+        <ytd-guide-entry-renderer>
+          <a href="/account">Settings</a>
+        </ytd-guide-entry-renderer>
+      </ytd-guide-section-renderer>
+    `;
+
+    const effective = computeEffectiveState(
+      normalizeConfig(undefined),
+      { pendingChallenge: null, activeUnlocks: [] },
+      now,
+    );
+
+    applyYouTubeDomRestrictions(
+      document,
+      new URL('https://www.youtube.com/feed/subscriptions'),
+      effective,
+    );
+
+    expect(document.getElementById('mini-home')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(document.getElementById('sidebar-home')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(
+      document.getElementById('modern-explore-section')?.getAttribute('data-sift-hidden'),
+    ).toBe('true');
+    expect(
+      document.getElementById('more-from-yt-section')?.getAttribute('data-sift-hidden'),
+    ).toBe('true');
+
+    // Protected entries and masthead logo must stay untouched
+    expect(document.getElementById('logo')?.hasAttribute('data-sift-hidden')).toBe(false);
+    expect(document.getElementById('mini-subs')?.hasAttribute('data-sift-hidden')).toBe(false);
+    expect(document.getElementById('sidebar-subs')?.hasAttribute('data-sift-hidden')).toBe(false);
+    expect(
+      document.getElementById('primary-section')?.hasAttribute('data-sift-hidden'),
+    ).toBe(false);
+    expect(document.getElementById('you-section')?.hasAttribute('data-sift-hidden')).toBe(
+      false,
+    );
+    expect(
+      document.getElementById('settings-section')?.hasAttribute('data-sift-hidden'),
+    ).toBe(false);
+
+    // Disabling hideHomeFeed & hideExploreUi restores hidden markers cleanly
+    const disabledCfg = applyConfigPatch(normalizeConfig(undefined), {
+      sites: { youtube: { hideHomeFeed: false, hideExploreUi: false } },
+    });
+    const disabledEffective = computeEffectiveState(
+      disabledCfg,
+      { pendingChallenge: null, activeUnlocks: [] },
+      now,
+    );
+    applyYouTubeDomRestrictions(
+      document,
+      new URL('https://www.youtube.com/feed/subscriptions'),
+      disabledEffective,
+    );
+    expect(document.getElementById('sidebar-home')?.hasAttribute('data-sift-hidden')).toBe(
+      false,
+    );
+    expect(
+      document.getElementById('modern-explore-section')?.hasAttribute('data-sift-hidden'),
+    ).toBe(false);
+    expect(
+      document.getElementById('more-from-yt-section')?.hasAttribute('data-sift-hidden'),
+    ).toBe(false);
+  });
 });

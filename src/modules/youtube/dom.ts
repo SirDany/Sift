@@ -98,6 +98,19 @@ function applyPlayablesDom(doc: Document, enabled: boolean): void {
   }
 }
 
+function applyHomeNavDom(doc: Document, enabled: boolean): void {
+  clearHiddenByReason(doc, 'home');
+  if (!enabled) {
+    return;
+  }
+
+  for (const entry of queryAllSafe(doc, YOUTUBE_SELECTORS.homeNavEntries)) {
+    if (entry.querySelector(YOUTUBE_SELECTORS.homeNavAnchor)) {
+      markHidden(entry, 'home');
+    }
+  }
+}
+
 function applyExploreDom(doc: Document, enabled: boolean): void {
   clearHiddenByReason(doc, 'explore');
   if (!enabled) {
@@ -105,19 +118,36 @@ function applyExploreDom(doc: Document, enabled: boolean): void {
   }
 
   for (const entry of queryAllSafe(doc, YOUTUBE_SELECTORS.exploreGuideEntries)) {
-    if (entry.querySelector(YOUTUBE_SELECTORS.exploreAnchor)) {
+    if (
+      entry.querySelector(YOUTUBE_SELECTORS.exploreAnchor) ||
+      entry.querySelector(YOUTUBE_SELECTORS.moreFromYouTubeAnchor)
+    ) {
       markHidden(entry, 'explore');
     }
   }
 
-  // Only hide a sidebar section if it contains Explore/Trending links AND never Subscriptions.
+  const exploreTitles = new Set<string>(YOUTUBE_SELECTORS.exploreSectionTitles);
+  const moreTitles = new Set<string>(YOUTUBE_SELECTORS.moreFromYouTubeSectionTitles);
+
+  // Hide Explore and "More from YouTube" sidebar sections while never touching Subscriptions, You, or Settings.
   for (const section of queryAllSafe(doc, YOUTUBE_SELECTORS.exploreGuideSections)) {
-    const hasSubscriptions = Boolean(section.querySelector('a[href^="/feed/subscriptions"]'));
-    if (hasSubscriptions) {
+    if (section.querySelector(YOUTUBE_SELECTORS.protectedGuideSectionAnchor)) {
       continue;
     }
+
+    const titleText =
+      section.querySelector('#guide-section-title')?.textContent?.trim().toLowerCase() ?? '';
     const hasExplore = Boolean(section.querySelector(YOUTUBE_SELECTORS.exploreAnchor));
-    if (hasExplore) {
+    const hasMoreFromYt = Boolean(
+      section.querySelector(YOUTUBE_SELECTORS.moreFromYouTubeAnchor),
+    );
+
+    if (
+      hasExplore ||
+      hasMoreFromYt ||
+      exploreTitles.has(titleText) ||
+      moreTitles.has(titleText)
+    ) {
       markHidden(section, 'explore');
     }
   }
@@ -259,6 +289,7 @@ export function applyYouTubeDomRestrictions(
   const ytActive = effective.masterActive && effective.sites.youtube.enabled;
   const r = effective.restrictions;
 
+  applyHomeNavDom(doc, ytActive && Boolean(r[YOUTUBE_RESTRICTION_KEYS.hideHomeFeed]));
   applyShortsDom(doc, ytActive && Boolean(r[YOUTUBE_RESTRICTION_KEYS.hideShortsUi]));
   applyPlayablesDom(
     doc,

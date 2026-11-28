@@ -76,8 +76,21 @@ export const YOUTUBE_SELECTORS = {
   ],
 
   /**
-   * Explore / Trending navigation entries and sidebar section.
-   * Semantic checks ensure the Subscriptions section is never affected.
+   * Left sidebar and mini-guide Home button entries (excludes masthead logo).
+   */
+  homeNavEntries: ['ytd-guide-entry-renderer', 'ytd-mini-guide-entry-renderer'],
+  homeNavAnchor: 'a#endpoint[href="/"], a[href="/"]',
+
+  /**
+   * Protected guide sections (Subscriptions, You / History / Playlists, Settings)
+   * that must never be hidden when removing Explore or More from YouTube.
+   */
+  protectedGuideSectionAnchor:
+    'a[href^="/feed/subscriptions"], a[href^="/feed/history"], a[href^="/feed/playlists"], a[href^="/feed/you"], a[href^="/feed/library"], a[href="/account"], a[href="/reporthistory"]',
+
+  /**
+   * Explore / Trending and "More from YouTube" navigation entries and sidebar sections.
+   * Semantic checks ensure Subscriptions, You, and Settings sections are never affected.
    */
   exploreGuideEntries: [
     'ytd-guide-entry-renderer',
@@ -86,7 +99,30 @@ export const YOUTUBE_SELECTORS = {
   ],
   exploreGuideSections: ['ytd-guide-section-renderer'],
   exploreAnchor:
-    'a[href="/feed/trending"], a[href^="/feed/trending?"], a[href="/feed/explore"], a[href="/trending"], a[href="/explore"], a[href="/gaming"]',
+    'a[href="/feed/trending"], a[href^="/feed/trending?"], a[href="/feed/explore"], a[href="/trending"], a[href="/explore"], a[href="/gaming"], a[href^="/gaming/"], a[href="/podcasts"], a[href^="/feed/podcasts"], a[href^="/feed/storefront"], a[href^="/feed/news"], a[href^="/feed/courses"], a[href^="/feed/shopping"], a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"], a[href="/channel/UC4R8DWoMoI7CAwX8_LjQHig"], a[href="/channel/UCOpNcN46UbXVtpKMrmU4Abg"], a[href="/channel/UCYfdidRxbB8Qhf0Nx7ioOYw"], a[href="/channel/UCEgdi0XIXXZ-qJOFPf4JSKw"], a[href="/channel/UCtFRv9O2AHqOZjjynzrv-xg"], a[href="/channel/UCrpQ4p1Ql_hG8rKXIKM1MOQ"]',
+  exploreSectionTitles: [
+    'explore',
+    'entdecken',
+    'explorer',
+    'explorar',
+    'esplora',
+    'ontdekken',
+    'odkrywaj',
+  ],
+
+  /**
+   * "More from YouTube" external product links (Premium, Music, Kids, Studio, TV).
+   */
+  moreFromYouTubeAnchor:
+    'a[href="/premium"], a[href^="/premium?"], a[href*="studio.youtube.com"], a[href*="music.youtube.com"], a[href*="youtubekids.com"], a[href*="tv.youtube.com"]',
+  moreFromYouTubeSectionTitles: [
+    'more from youtube',
+    'mehr von youtube',
+    'autres contenus youtube',
+    'más de youtube',
+    'altro da youtube',
+    'meer van youtube',
+  ],
 
   /**
    * Player end-screen cards, overlays, and autonav up-next overlay.

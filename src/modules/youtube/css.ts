@@ -26,7 +26,19 @@ export function buildYouTubeStylesheet(): string {
     'yt-tab-shape[tab-title="Shorts"]',
   ].join(',\n');
 
-  const homeSelectors = YOUTUBE_SELECTORS.homeFeed.join(',\n');
+  const homeSelectors = [
+    ...YOUTUBE_SELECTORS.homeFeed,
+    'ytd-guide-entry-renderer:has(a[href="/"])',
+    'ytd-mini-guide-entry-renderer:has(a[href="/"])',
+  ].join(',\n');
+  const exploreSectionSelectors = [
+    'ytd-guide-section-renderer:has(a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"])',
+    'ytd-guide-section-renderer:has(a[href="/feed/trending"])',
+    'ytd-guide-section-renderer:has(a[href^="/feed/storefront"])',
+    'ytd-guide-section-renderer:has(a[href*="youtubekids.com"])',
+    'ytd-guide-section-renderer:has(a[href*="music.youtube.com"])',
+    'ytd-guide-section-renderer:has(a[href="/premium"])',
+  ].join(',\n');
   const endScreenSelectors = YOUTUBE_SELECTORS.endScreens.join(',\n');
   const commentSelectors = YOUTUBE_SELECTORS.comments.join(',\n');
   const liveChatSelectors = YOUTUBE_SELECTORS.liveChat.join(',\n');
@@ -45,6 +57,10 @@ html[${ROOT_ATTRS.hideShorts}="true"] :is(${shortsSelectors}) {
 }
 
 html[${ROOT_ATTRS.hideHome}="true"] :is(${homeSelectors}) {
+  display: none !important;
+}
+
+html[${ROOT_ATTRS.hideExplore}="true"] :is(${exploreSectionSelectors}) {
   display: none !important;
 }
 
