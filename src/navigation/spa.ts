@@ -39,6 +39,7 @@ export function createSpaNavigationWatcher(
 
   window.addEventListener('yt-navigate-start', emitCurrent);
   window.addEventListener('yt-navigate-finish', emitCurrent);
+  window.addEventListener('yt-page-data-updated', emitCurrent);
   window.addEventListener('popstate', emitCurrent);
   window.addEventListener('hashchange', emitCurrent);
   document.addEventListener('click', handleAnchorClick, true);
@@ -46,6 +47,7 @@ export function createSpaNavigationWatcher(
   return () => {
     window.removeEventListener('yt-navigate-start', emitCurrent);
     window.removeEventListener('yt-navigate-finish', emitCurrent);
+    window.removeEventListener('yt-page-data-updated', emitCurrent);
     window.removeEventListener('popstate', emitCurrent);
     window.removeEventListener('hashchange', emitCurrent);
     document.removeEventListener('click', handleAnchorClick, true);

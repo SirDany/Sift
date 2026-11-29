@@ -17,6 +17,8 @@ export const YOUTUBE_SELECTORS = {
     'ytd-reel-shelf-renderer',
     'ytd-rich-shelf-renderer[is-shorts]',
     'ytm-reel-shelf-renderer',
+    'ytm-shorts-lockup-view-model',
+    'ytm-shorts-lockup-view-model-v2',
   ],
   shortsShelfCandidates: [
     'ytd-rich-shelf-renderer',
@@ -46,6 +48,9 @@ export const YOUTUBE_SELECTORS = {
     'ytd-video-renderer',
     'ytd-grid-video-renderer',
     'ytd-compact-video-renderer',
+    'yt-lockup-view-model',
+    'ytm-shorts-lockup-view-model',
+    'ytm-shorts-lockup-view-model-v2',
     'ytm-video-with-context-renderer',
     'ytm-compact-video-renderer',
   ],
@@ -219,10 +224,18 @@ export const YOUTUBE_SELECTORS = {
    */
   watchedProgressSegments: [
     'ytd-thumbnail-overlay-resume-playback-renderer #progress',
+    'ytw-thumbnail-overlay-resume-playback-renderer [style*="width"]',
+    '.ytwThumbnailOverlayResumePlaybackRendererThumbnailOverlayResumePlaybackProgress',
     'yt-thumbnail-overlay-progress-bar-view-model [style*="width"]',
+    'thumbnail-overlay-progress-bar-view-model [style*="width"]',
     '.ytThumbnailOverlayProgressBarHostWatchedProgressBarSegment',
-    '[class*="ProgressBarSegment"]',
+    '[class*="ProgressBarSegment" i]',
+    '[class*="progress-bar-segment" i]',
+    '[class*="watched-progress-bar-segment" i]',
+    '[class*="ResumePlaybackProgress" i]',
+    '[class*="resume-playback-progress" i]',
   ],
+  watchedStatusOverlays: ['ytd-thumbnail-overlay-playback-status-renderer'],
 
   /**
    * Metadata containers and spans under subscription video titles (views, upload date, etc.).
@@ -291,10 +304,19 @@ export const YOUTUBE_SELECTORS = {
     'ytd-search ytd-video-renderer .metadata-snippet-container',
     'ytd-search ytd-video-renderer .metadata-snippet-container-one-line',
     'ytd-search ytd-video-renderer .metadata-snippet-text',
+    'ytd-search ytd-video-renderer .metadata-snippet-text-navigation',
     'ytd-search ytd-video-renderer #description-text',
+    'ytd-search ytd-video-renderer #expandable-metadata',
+    'ytd-search ytd-video-renderer ytd-expandable-metadata-renderer',
     'ytd-search ytd-video-renderer yt-formatted-string.metadata-snippet-text',
+    'ytd-search yt-lockup-view-model .yt-lockup-metadata-view-model__description',
     'ytd-search yt-lockup-view-model .yt-lockup-metadata-view-model-wiz__description',
+    'ytd-search yt-lockup-view-model .yt-lockup-view-model__description',
     'ytd-search yt-lockup-view-model .ytLockupMetadataViewModelDescription',
+    'ytd-search ytd-channel-renderer #description',
+    'ytd-search ytd-movie-renderer #description-text',
+    'ytd-search ytd-movie-renderer .description-text',
+    'ytd-search ytd-show-renderer #description-text',
   ],
 
   /**

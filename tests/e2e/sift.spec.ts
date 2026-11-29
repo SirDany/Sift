@@ -447,24 +447,139 @@ test.describe('Sift extension integration', () => {
           body: htmlPage(
             `
             <ytd-search>
-              <ytd-item-section-renderer>
-                <div id="contents">
-                  <ytd-channel-renderer>
-                    <ytd-channel-name><a id="search-chan-name" href="/@creator">Creator</a></ytd-channel-name>
-                    <span id="search-chan-subs">850K subscribers</span>
-                  </ytd-channel-renderer>
-                  <ytd-video-renderer id="search-video-1">
-                    <div id="dismissible">
-                      <h3><a id="video-title" href="/watch?v=res1">Result Title</a></h3>
-                      <div id="metadata-line">
-                        <span id="search-views">120K views</span>
-                        <span id="search-date">2 weeks ago</span>
+              <ytd-two-column-search-results-renderer>
+                <div id="primary">
+                  <ytd-section-list-renderer>
+                    <ytd-item-section-renderer>
+                      <div id="contents">
+                        <ytd-channel-renderer id="search-channel-card">
+                          <div id="content-section">
+                            <div id="avatar-section">
+                              <div id="avatar">
+                                <yt-img-shadow width="136">
+                                  <img id="search-chan-avatar-img" width="136" height="136" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
+                                </yt-img-shadow>
+                              </div>
+                            </div>
+                            <div id="info-section">
+                              <a id="main-link" href="/@creator">
+                                <div id="info">
+                                  <ytd-channel-name><a id="search-chan-name" href="/@creator">Creator</a></ytd-channel-name>
+                                  <div id="metadata">
+                                    <span id="search-chan-handle">@creator</span>
+                                    <span id="search-chan-sep">•</span>
+                                    <span id="search-chan-subs">850K subscribers</span>
+                                  </div>
+                                  <div id="description">Channel bio clutter</div>
+                                </div>
+                              </a>
+                            </div>
+                          </div>
+                        </ytd-channel-renderer>
+
+                        <ytd-video-renderer id="search-video-1">
+                          <div id="dismissible">
+                            <ytd-thumbnail id="search-video-thumb">
+                              Thumb
+                              <ytd-thumbnail-overlay-resume-playback-renderer>
+                                <div id="progress"></div>
+                              </ytd-thumbnail-overlay-resume-playback-renderer>
+                            </ytd-thumbnail>
+                            <div class="text-wrapper">
+                              <h3><a id="video-title" href="/watch?v=res1">Result Title</a></h3>
+                              <div id="metadata-line">
+                                <span id="search-views">120K views</span>
+                                <span id="search-date">2 weeks ago</span>
+                              </div>
+                              <ytd-badge-supported-renderer class="badges">
+                                <div class="badge badge-style-type-simple" id="search-badge-new">New</div>
+                                <div class="badge badge-style-type-simple" id="search-badge-4k">4K</div>
+                              </ytd-badge-supported-renderer>
+                              <div class="metadata-snippet-container" id="search-desc">Hidden description snippet</div>
+                              <div id="expandable-metadata">Chapters</div>
+                            </div>
+                          </div>
+                        </ytd-video-renderer>
+
+                        <yt-lockup-view-model id="search-playlist-lockup">
+                          <div>
+                            <a class="yt-lockup-view-model__content-image" id="search-lockup-media" href="/playlist?list=PL123">
+                              <yt-collection-thumbnail-view-model id="search-lockup-collection">
+                                <yt-thumbnail-view-model id="search-lockup-inner-thumb">Playlist Thumb</yt-thumbnail-view-model>
+                              </yt-collection-thumbnail-view-model>
+                            </a>
+                            <div class="yt-lockup-view-model__metadata">
+                              <yt-lockup-metadata-view-model>
+                                <h3><a id="search-lockup-title" class="yt-lockup-metadata-view-model__title" href="/playlist?list=PL123">Modern Playlist</a></h3>
+                                <div class="yt-lockup-metadata-view-model__description" id="search-lockup-desc">Hidden playlist description</div>
+                              </yt-lockup-metadata-view-model>
+                            </div>
+                          </div>
+                        </yt-lockup-view-model>
+
+                        <ytd-playlist-renderer id="search-legacy-playlist">
+                          <ytd-playlist-thumbnail id="search-legacy-thumb">Legacy Thumb</ytd-playlist-thumbnail>
+                          <div id="content">
+                            <h3><a id="search-legacy-title" href="/playlist?list=PL456">Legacy Playlist</a></h3>
+                          </div>
+                        </ytd-playlist-renderer>
+
+                        <ytd-shelf-renderer id="search-shelf">
+                          <ytd-vertical-list-renderer>
+                            <div id="items">
+                              <ytd-video-renderer id="search-shelf-video">
+                                <div id="dismissible">
+                                  <ytd-thumbnail id="search-shelf-thumb">
+                                    Shelf Thumb
+                                    <ytd-thumbnail-overlay-playback-status-renderer>WATCHED</ytd-thumbnail-overlay-playback-status-renderer>
+                                  </ytd-thumbnail>
+                                  <div class="text-wrapper">
+                                    <h3><a id="video-title" href="/watch?v=shelf1">Shelf Video</a></h3>
+                                    <ytd-badge-supported-renderer class="badges">
+                                      <div class="badge badge-style-type-live-now-alternate" id="search-badge-live">LIVE</div>
+                                    </ytd-badge-supported-renderer>
+                                  </div>
+                                </div>
+                              </ytd-video-renderer>
+                              <ytd-video-renderer id="search-ytw-video">
+                                <div id="dismissible">
+                                  <ytd-thumbnail id="search-ytw-thumb">
+                                    YTW Thumb
+                                    <div id="overlays">
+                                      <ytw-thumbnail-overlay-resume-playback-renderer class="ytwThumbnailOverlayResumePlaybackRendererHost">
+                                        <div class="ytwThumbnailOverlayResumePlaybackRendererThumbnailOverlayResumePlaybackProgress" style="width: 100%;"></div>
+                                      </ytw-thumbnail-overlay-resume-playback-renderer>
+                                    </div>
+                                  </ytd-thumbnail>
+                                  <div class="text-wrapper">
+                                    <h3><a id="video-title" href="/watch?v=ytw1">Watched YTW Video</a></h3>
+                                  </div>
+                                </div>
+                              </ytd-video-renderer>
+                            </div>
+                          </ytd-vertical-list-renderer>
+                        </ytd-shelf-renderer>
+
+                        <ytd-movie-renderer id="search-movie">
+                          <div id="description-text">Movie plot description</div>
+                        </ytd-movie-renderer>
                       </div>
-                      <div class="metadata-snippet-container" id="search-desc">Hidden description snippet</div>
-                    </div>
-                  </ytd-video-renderer>
+                    </ytd-item-section-renderer>
+                  </ytd-section-list-renderer>
                 </div>
-              </ytd-item-section-renderer>
+                <div id="secondary">
+                  <ytd-secondary-search-container-renderer>
+                    <ytd-video-renderer id="search-secondary-video">
+                      <div id="dismissible">
+                        <ytd-thumbnail id="search-secondary-thumb">Secondary Thumb</ytd-thumbnail>
+                        <div class="text-wrapper">
+                          <h3><a id="video-title" href="/watch?v=sec1">Secondary Video</a></h3>
+                        </div>
+                      </div>
+                    </ytd-video-renderer>
+                  </ytd-secondary-search-container-renderer>
+                </div>
+              </ytd-two-column-search-results-renderer>
             </ytd-search>
             `,
             'Search - YouTube',
@@ -571,9 +686,134 @@ test.describe('Sift extension integration', () => {
     await expect(page.locator('html')).toHaveAttribute('data-sift-yt-clean-search', 'true');
     await expect(page.locator('#search-views')).toBeHidden();
     await expect(page.locator('#search-desc')).toBeHidden();
+    await expect(page.locator('#expandable-metadata')).toBeHidden();
     await expect(page.locator('#search-chan-subs')).toBeHidden();
+    await expect(page.locator('#description')).toBeHidden();
+    await expect(page.locator('#search-lockup-desc')).toBeHidden();
+    await expect(page.locator('#search-movie #description-text')).toBeHidden();
+    await expect(page.locator('#search-badge-new')).toBeHidden();
+    await expect(page.locator('#search-badge-4k')).toBeHidden();
+    await expect(page.locator('#search-badge-live')).toBeVisible();
     await expect(page.locator('#search-chan-name')).toBeVisible();
+    await expect(page.locator('#search-chan-handle')).toBeVisible();
     await expect(page.locator('#search-date')).toBeVisible();
+    await expect(page.locator('#search-lockup-title')).toBeVisible();
+    await expect(page.locator('#search-legacy-title')).toBeVisible();
+
+    // Shelf video has WATCHED status overlay -> dimmed immediately; #search-ytw-video has ytw progress 100% -> dimmed immediately; #search-video-1 has empty #progress -> not dimmed yet
+    await expect(page.locator('#search-shelf-video')).toHaveAttribute(
+      'data-sift-watched-dimmed',
+      'true',
+    );
+    await expect(page.locator('#search-ytw-video')).toHaveAttribute(
+      'data-sift-watched-dimmed',
+      'true',
+    );
+    await expect(page.locator('#search-ytw-video')).toHaveCSS('opacity', '0.42');
+    await expect(page.locator('#search-video-1')).not.toHaveAttribute(
+      'data-sift-watched-dimmed',
+      'true',
+    );
+
+    // Simulate Polymer lazily setting #progress style.width = '85%' (pure attribute mutation)
+    await page.evaluate(() => {
+      const progress = document.querySelector('#search-video-1 #progress') as HTMLElement | null;
+      if (progress) {
+        progress.style.width = '85%';
+      }
+    });
+    await expect(page.locator('#search-video-1')).toHaveAttribute(
+      'data-sift-watched-dimmed',
+      'true',
+    );
+
+    const searchAvatarStyles = await page.evaluate(() => {
+      const avatarSection = document.querySelector('#search-channel-card #avatar-section');
+      const avatarImg = document.getElementById('search-chan-avatar-img');
+      return {
+        sectionOverflow: avatarSection ? getComputedStyle(avatarSection).overflow : '',
+        imgWidth: avatarImg ? getComputedStyle(avatarImg).width : '',
+        imgHeight: avatarImg ? getComputedStyle(avatarImg).height : '',
+      };
+    });
+    expect(searchAvatarStyles.sectionOverflow).toBe('hidden');
+    expect(searchAvatarStyles.imgWidth).toBe('64px');
+    expect(searchAvatarStyles.imgHeight).toBe('64px');
+
+    // Verify List mode search layout CSS (currently subscriptionsListView is ON)
+    const searchListStyles = await page.evaluate(() => {
+      const contents = document.querySelector('ytd-search ytd-item-section-renderer > #contents');
+      const shelfItems = document.querySelector('ytd-search ytd-shelf-renderer ytd-vertical-list-renderer > #items');
+      const lockupMedia = document.getElementById('search-lockup-media');
+      const lockupInner = document.getElementById('search-lockup-inner-thumb');
+      const secondaryDismissible = document.querySelector('#search-secondary-video > #dismissible');
+      return {
+        contentsDisplay: contents ? getComputedStyle(contents).display : '',
+        shelfItemsDisplay: shelfItems ? getComputedStyle(shelfItems).display : '',
+        lockupMediaWidth: lockupMedia ? getComputedStyle(lockupMedia).width : '',
+        lockupMediaMinWidth: lockupMedia ? getComputedStyle(lockupMedia).minWidth : '',
+        lockupInnerMaxWidth: lockupInner ? getComputedStyle(lockupInner).maxWidth : '',
+        secondaryFlexDir: secondaryDismissible ? getComputedStyle(secondaryDismissible).flexDirection : '',
+      };
+    });
+    expect(searchListStyles.contentsDisplay).toBe('flex');
+    expect(searchListStyles.shelfItemsDisplay).toBe('flex');
+    expect(searchListStyles.lockupMediaWidth).toBe('150px');
+    expect(searchListStyles.lockupMediaMinWidth).toBe('0px');
+    expect(searchListStyles.lockupInnerMaxWidth).toBe('100%');
+    expect(searchListStyles.secondaryFlexDir).not.toBe('row-reverse');
+
+    // Switch List View OFF and verify Grid mode search layout CSS across all result types
+    await listSwitch.click();
+    await expect(page.locator('html')).not.toHaveAttribute('data-sift-yt-subs-list', 'true');
+
+    const searchGridStyles = await page.evaluate(() => {
+      const contents = document.querySelector('ytd-search ytd-item-section-renderer > #contents');
+      const shelfItems = document.querySelector('ytd-search ytd-shelf-renderer ytd-vertical-list-renderer > #items');
+      const chan = document.getElementById('search-channel-card');
+      const shelf = document.getElementById('search-shelf');
+      const movie = document.getElementById('search-movie');
+      const videoThumb = document.getElementById('search-video-thumb');
+      const lockupMedia = document.getElementById('search-lockup-media');
+      const lockupInner = document.getElementById('search-lockup-inner-thumb');
+      const legacyThumb = document.getElementById('search-legacy-thumb');
+      const lockupRow = document.querySelector('#search-playlist-lockup > div');
+      const secondaryContainer = document.querySelector('#secondary');
+      return {
+        contentsDisplay: contents ? getComputedStyle(contents).display : '',
+        contentsAlignItems: contents ? getComputedStyle(contents).alignItems : '',
+        shelfItemsDisplay: shelfItems ? getComputedStyle(shelfItems).display : '',
+        chanGridColumn: chan ? getComputedStyle(chan).gridColumn : '',
+        chanOrder: chan ? getComputedStyle(chan).order : '',
+        shelfOrder: shelf ? getComputedStyle(shelf).order : '',
+        movieGridColumn: movie ? getComputedStyle(movie).gridColumn : '',
+        movieOrder: movie ? getComputedStyle(movie).order : '',
+        videoThumbMinWidth: videoThumb ? getComputedStyle(videoThumb).minWidth : '',
+        videoThumbMaxWidth: videoThumb ? getComputedStyle(videoThumb).maxWidth : '',
+        lockupMediaMinWidth: lockupMedia ? getComputedStyle(lockupMedia).minWidth : '',
+        lockupMediaMaxWidth: lockupMedia ? getComputedStyle(lockupMedia).maxWidth : '',
+        lockupInnerMaxWidth: lockupInner ? getComputedStyle(lockupInner).maxWidth : '',
+        legacyThumbMinWidth: legacyThumb ? getComputedStyle(legacyThumb).minWidth : '',
+        lockupFlexDir: lockupRow ? getComputedStyle(lockupRow).flexDirection : '',
+        secondaryDisplay: secondaryContainer ? getComputedStyle(secondaryContainer).display : '',
+      };
+    });
+    expect(searchGridStyles.contentsDisplay).toBe('grid');
+    expect(searchGridStyles.contentsAlignItems).toBe('stretch');
+    expect(searchGridStyles.shelfItemsDisplay).toBe('grid');
+    expect(searchGridStyles.chanGridColumn).toBe('1 / -1');
+    expect(searchGridStyles.chanOrder).toBe('-2');
+    expect(searchGridStyles.shelfOrder).toBe('2');
+    expect(searchGridStyles.movieGridColumn).toBe('1 / -1');
+    expect(searchGridStyles.movieOrder).toBe('2');
+    expect(searchGridStyles.videoThumbMinWidth).toBe('0px');
+    expect(searchGridStyles.videoThumbMaxWidth).toBe('100%');
+    expect(searchGridStyles.lockupMediaMinWidth).toBe('0px');
+    expect(searchGridStyles.lockupMediaMaxWidth).toBe('100%');
+    expect(searchGridStyles.lockupInnerMaxWidth).toBe('100%');
+    expect(searchGridStyles.legacyThumbMinWidth).toBe('0px');
+    expect(searchGridStyles.lockupFlexDir).toBe('column-reverse');
+    expect(searchGridStyles.secondaryDisplay).not.toBe('grid');
 
     await page.goto(`${YT_BASE}/@creator`);
     await expect(page.locator('html')).toHaveAttribute('data-sift-yt-page', 'channel');

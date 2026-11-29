@@ -339,17 +339,70 @@ function isCardOverviewPage(url: URL): boolean {
   return kind === 'subscriptions' || kind === 'search' || kind === 'channel';
 }
 
+function matchesProgressSegmentSelector(el: Element): boolean {
+  if (el.id === 'progress') {
+    return true;
+  }
+  try {
+    return el.matches(
+      '[class*="ProgressBarSegment" i], [class*="progress-bar-segment" i], [class*="watched-progress-bar-segment" i], [class*="ResumePlaybackProgress" i], [class*="resume-playback-progress" i]',
+    );
+  } catch {
+    const className = typeof el.className === 'string' ? el.className.toLowerCase() : '';
+    return (
+      className.includes('progressbarsegment') ||
+      className.includes('progress-bar-segment') ||
+      className.includes('resumeplaybackprogress') ||
+      className.includes('resume-playback-progress')
+    );
+  }
+}
+
 function parseWatchedPercent(el: Element): number | null {
+  const inlineStyle = el.getAttribute('style') ?? '';
   const inlineWidth =
     (el as HTMLElement).style?.width ||
-    el.getAttribute('style')?.match(/width\s*:\s*([^;]+)/i)?.[1] ||
+    inlineStyle.match(/width\s*:\s*([^;]+)/i)?.[1] ||
     '';
-  const match = inlineWidth.trim().match(/^(\d+(?:\.\d+)?)%$/);
-  if (!match?.[1]) {
-    return null;
+  const widthMatch = inlineWidth.trim().match(/^(\d+(?:\.\d+)?)%(?:\s*!important)?$/i);
+  if (widthMatch?.[1]) {
+    const value = Number(widthMatch[1]);
+    if (Number.isFinite(value)) {
+      return value;
+    }
   }
-  const value = Number(match[1]);
-  return Number.isFinite(value) ? value : null;
+
+  const inlineTransform =
+    (el as HTMLElement).style?.transform ||
+    inlineStyle.match(/transform\s*:\s*([^;]+)/i)?.[1] ||
+    '';
+  const scaleMatch = inlineTransform.match(/scaleX\(\s*(\d+(?:\.\d+)?)\s*\)/i);
+  if (scaleMatch?.[1]) {
+    const scale = Number(scaleMatch[1]);
+    if (Number.isFinite(scale) && scale >= 0 && scale <= 1) {
+      return scale * 100;
+    }
+  }
+
+  const rawValueNow = el.getAttribute('aria-valuenow');
+  if (rawValueNow !== null) {
+    const valueNow = Number(rawValueNow);
+    const rawValueMax = el.getAttribute('aria-valuemax');
+    const valueMax = rawValueMax !== null ? Number(rawValueMax) : 100;
+    if (Number.isFinite(valueNow) && Number.isFinite(valueMax) && valueMax > 0 && valueNow >= 0) {
+      return Math.min(100, (valueNow / valueMax) * 100);
+    }
+  }
+
+  if (matchesProgressSegmentSelector(el) && el.parentElement) {
+    const rectWidth = el.getBoundingClientRect().width;
+    const parentWidth = el.parentElement.getBoundingClientRect().width;
+    if (rectWidth > 0 && parentWidth > 0) {
+      return Math.min(100, (rectWidth / parentWidth) * 100);
+    }
+  }
+
+  return null;
 }
 
 function applyDimWatchedDom(doc: Document, url: URL, enabled: boolean): void {
@@ -363,15 +416,28 @@ function applyDimWatchedDom(doc: Document, url: URL, enabled: boolean): void {
   for (const card of queryAllSafe(doc, YOUTUBE_SELECTORS.feedCards)) {
     if (
       isHiddenSubtree(card) ||
-      Boolean(card.closest(YOUTUBE_SELECTORS.channelStatsExcludedAncestors))
+      Boolean(card.closest(YOUTUBE_SELECTORS.channelStatsExcludedAncestors)) ||
+      Boolean(card.parentElement?.closest(`[${WATCHED_DIMMED_ATTR}="true"]`))
     ) {
       continue;
     }
+
+    let dimmed = false;
     for (const seg of queryAllSafe(card, YOUTUBE_SELECTORS.watchedProgressSegments)) {
       const pct = parseWatchedPercent(seg);
       if (pct !== null && pct >= 60) {
         card.setAttribute(WATCHED_DIMMED_ATTR, 'true');
+        dimmed = true;
         break;
+      }
+    }
+
+    if (!dimmed) {
+      for (const overlay of queryAllSafe(card, YOUTUBE_SELECTORS.watchedStatusOverlays)) {
+        if (!isHiddenSubtree(overlay) && (overlay.textContent?.trim() ?? '') !== '') {
+          card.setAttribute(WATCHED_DIMMED_ATTR, 'true');
+          break;
+        }
       }
     }
   }
@@ -408,7 +474,7 @@ function isWhitespaceOnlySpan(el: Element | null): el is Element {
 function isInsideExcludedMetadataContext(el: Element): boolean {
   return Boolean(
     el.closest(
-      `#video-title, #video-title-link, h3, ytd-channel-name, a[href^="/@"], a[href^="/channel/"], a[href^="/c/"], a[href^="/user/"], ytd-thumbnail, yt-thumbnail-view-model, ytd-thumbnail-overlay-time-status-renderer, badge-shape, ${YOUTUBE_SELECTORS.channelStatsExcludedAncestors}`,
+      `#video-title, #video-title-link, h3, ytd-channel-name, a[href^="/watch"], a[href^="/playlist"], a[href^="/@"], a[href^="/channel/"], a[href^="/c/"], a[href^="/user/"], ytd-thumbnail, yt-thumbnail-view-model, ytd-thumbnail-overlay-time-status-renderer, badge-shape, ${YOUTUBE_SELECTORS.channelStatsExcludedAncestors}`,
     ),
   );
 }
@@ -722,7 +788,7 @@ function applyChannelStatsDom(doc: Document, _url: URL, enabled: boolean): void 
       ) {
         continue;
       }
-      if (item.closest('a[href^="/@"], ytd-channel-name')) {
+      if (item.closest('ytd-channel-name')) {
         continue;
       }
       const text = item.textContent?.trim() ?? '';

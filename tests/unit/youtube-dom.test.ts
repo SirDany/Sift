@@ -791,4 +791,269 @@ describe('YouTube DOM restrictions', () => {
     expect(document.getElementById('about-subs')?.hasAttribute('data-sift-hidden')).toBe(false);
     expect(document.getElementById('about-views')?.hasAttribute('data-sift-hidden')).toBe(false);
   });
+
+  it('handles realistic YouTube Search results: channel stats inside a#main-link, chapters, lockup playlists, and Shorts lockups', () => {
+    document.body.innerHTML = `
+      <ytd-search>
+        <ytd-item-section-renderer>
+          <div id="contents">
+            <ytd-channel-renderer id="search-chan">
+              <div id="content-section">
+                <div id="info-section">
+                  <a id="main-link" href="/@creator">
+                    <div id="info">
+                      <ytd-channel-name><span id="search-chan-title">Creator</span></ytd-channel-name>
+                      <div id="metadata">
+                        <span id="search-chan-handle">@creator</span>
+                        <span id="metadata-separator">•</span>
+                        <span id="search-chan-subs">1.4M subscribers</span>
+                      </div>
+                      <div id="description">Channel bio clutter that should be hidden</div>
+                    </div>
+                  </a>
+                </div>
+              </div>
+            </ytd-channel-renderer>
+
+            <ytd-video-renderer id="search-video">
+              <div id="dismissible">
+                <a id="video-title" href="/watch?v=vid1">Video With Chapters</a>
+                <div class="metadata-snippet-container" id="search-snippet">Snippet text</div>
+                <a class="metadata-snippet-text-navigation" id="search-snippet-nav" href="/watch?v=vid1">Nav snippet</a>
+                <div id="expandable-metadata">
+                  <ytd-expandable-metadata-renderer id="search-chapters">Chapters list</ytd-expandable-metadata-renderer>
+                </div>
+              </div>
+            </ytd-video-renderer>
+
+            <yt-lockup-view-model id="search-playlist">
+              <div>
+                <a class="yt-lockup-view-model__content-image" href="/playlist?list=PL123">
+                  <yt-collection-thumbnail-view-model>
+                    <yt-thumbnail-view-model></yt-thumbnail-view-model>
+                  </yt-collection-thumbnail-view-model>
+                </a>
+                <div class="yt-lockup-view-model__metadata">
+                  <yt-lockup-metadata-view-model>
+                    <h3><a class="yt-lockup-metadata-view-model__title" href="/playlist?list=PL123">Playlist Title</a></h3>
+                    <div class="yt-lockup-metadata-view-model__description" id="playlist-desc">Playlist description</div>
+                    <yt-content-metadata-view-model>
+                      <div>
+                        <a href="/watch?v=sample1"><span id="playlist-sample-title">100</span></a>
+                        <span id="playlist-updated">Updated 2 days ago</span>
+                      </div>
+                    </yt-content-metadata-view-model>
+                  </yt-lockup-metadata-view-model>
+                </div>
+              </div>
+            </yt-lockup-view-model>
+
+            <yt-lockup-view-model id="search-short-lockup">
+              <div>
+                <a href="/shorts/xyz">Short in Search</a>
+              </div>
+            </yt-lockup-view-model>
+
+            <ytm-shorts-lockup-view-model id="search-ytm-short">
+              <a href="/shorts/uvw">Shorts Card</a>
+            </ytm-shorts-lockup-view-model>
+          </div>
+        </ytd-item-section-renderer>
+      </ytd-search>
+    `;
+
+    const cfg = normalizeConfig(undefined);
+    const effective = computeEffectiveState(
+      cfg,
+      { pendingChallenge: null, activeUnlocks: [] },
+      now,
+    );
+
+    applyYouTubeDomRestrictions(
+      document,
+      new URL('https://www.youtube.com/results?search_query=test'),
+      effective,
+    );
+
+    // Channel card: @handle and main-link stay visible; subscriber count, separator, and description hidden
+    expect(document.getElementById('main-link')?.hasAttribute('data-sift-hidden')).toBe(false);
+    expect(document.getElementById('search-chan-title')?.hasAttribute('data-sift-hidden')).toBe(
+      false,
+    );
+    expect(document.getElementById('search-chan-handle')?.hasAttribute('data-sift-hidden')).toBe(
+      false,
+    );
+    expect(document.getElementById('metadata-separator')?.getAttribute('data-sift-hidden')).toBe(
+      'true',
+    );
+    expect(document.getElementById('search-chan-subs')?.getAttribute('data-sift-hidden')).toBe(
+      'true',
+    );
+    expect(document.getElementById('description')?.getAttribute('data-sift-hidden')).toBe('true');
+
+    // Video card: snippets and expandable chapters hidden
+    expect(document.getElementById('search-snippet')?.getAttribute('data-sift-hidden')).toBe(
+      'true',
+    );
+    expect(document.getElementById('search-snippet-nav')?.getAttribute('data-sift-hidden')).toBe(
+      'true',
+    );
+    expect(document.getElementById('expandable-metadata')?.getAttribute('data-sift-hidden')).toBe(
+      'true',
+    );
+    expect(document.getElementById('search-chapters')?.getAttribute('data-sift-hidden')).toBe(
+      'true',
+    );
+
+    // Playlist lockup: description hidden, numeric preview video title "100" inside /watch link preserved
+    expect(document.getElementById('playlist-desc')?.getAttribute('data-sift-hidden')).toBe('true');
+    expect(
+      document.getElementById('playlist-sample-title')?.hasAttribute('data-sift-hidden'),
+    ).toBe(false);
+    expect(document.getElementById('playlist-updated')?.hasAttribute('data-sift-hidden')).toBe(
+      false,
+    );
+
+    // Shorts lockups in Search hidden
+    expect(
+      document.getElementById('search-short-lockup')?.getAttribute('data-sift-hidden'),
+    ).toBe('true');
+    expect(document.getElementById('search-ytm-short')?.getAttribute('data-sift-hidden')).toBe(
+      'true',
+    );
+  });
+
+  it('dims watched search videos across progress width, scaleX, kebab-case BEM segments, and WATCHED status overlays without double-dimming', () => {
+    document.body.innerHTML = `
+      <ytd-search>
+        <ytd-item-section-renderer>
+          <div id="contents">
+            <ytd-video-renderer id="search-progress-width">
+              <ytd-thumbnail>
+                <ytd-thumbnail-overlay-resume-playback-renderer>
+                  <div id="progress" style="width: 75%"></div>
+                </ytd-thumbnail-overlay-resume-playback-renderer>
+              </ytd-thumbnail>
+            </ytd-video-renderer>
+
+            <ytd-video-renderer id="search-progress-scalex">
+              <ytd-thumbnail>
+                <ytd-thumbnail-overlay-resume-playback-renderer>
+                  <div id="progress" style="transform: scaleX(0.8)"></div>
+                </ytd-thumbnail-overlay-resume-playback-renderer>
+              </ytd-thumbnail>
+            </ytd-video-renderer>
+
+            <yt-lockup-view-model id="search-kebab-bem">
+              <thumbnail-overlay-progress-bar-view-model>
+                <div class="yt-thumbnail-overlay-progress-bar-view-model__progress-bar-segment" style="width: 68%"></div>
+              </thumbnail-overlay-progress-bar-view-model>
+            </yt-lockup-view-model>
+
+            <ytd-video-renderer id="search-watched-status">
+              <ytd-thumbnail>
+                <ytd-thumbnail-overlay-playback-status-renderer>WATCHED</ytd-thumbnail-overlay-playback-status-renderer>
+              </ytd-thumbnail>
+            </ytd-video-renderer>
+
+            <ytd-video-renderer id="search-hidden-status">
+              <ytd-thumbnail>
+                <ytd-thumbnail-overlay-playback-status-renderer hidden>WATCHED</ytd-thumbnail-overlay-playback-status-renderer>
+              </ytd-thumbnail>
+            </ytd-video-renderer>
+
+            <ytd-video-renderer id="search-empty-status">
+              <ytd-thumbnail>
+                <ytd-thumbnail-overlay-playback-status-renderer>   </ytd-thumbnail-overlay-playback-status-renderer>
+              </ytd-thumbnail>
+            </ytd-video-renderer>
+
+            <ytd-video-renderer id="search-under-threshold">
+              <ytd-thumbnail>
+                <ytd-thumbnail-overlay-resume-playback-renderer>
+                  <div id="progress" style="width: 45%"></div>
+                </ytd-thumbnail-overlay-resume-playback-renderer>
+              </ytd-thumbnail>
+            </ytd-video-renderer>
+
+            <ytd-rich-item-renderer id="nested-outer">
+              <yt-lockup-view-model id="nested-inner">
+                <yt-thumbnail-overlay-progress-bar-view-model>
+                  <div class="ytThumbnailOverlayProgressBarHostWatchedProgressBarSegment" style="width: 90%"></div>
+                </yt-thumbnail-overlay-progress-bar-view-model>
+              </yt-lockup-view-model>
+            </ytd-rich-item-renderer>
+
+            <ytd-video-renderer id="search-ytw-watched">
+              <ytd-thumbnail>
+                <div id="overlays">
+                  <ytw-thumbnail-overlay-resume-playback-renderer class="ytwThumbnailOverlayResumePlaybackRendererHost">
+                    <div class="ytwThumbnailOverlayResumePlaybackRendererThumbnailOverlayResumePlaybackProgress" style="width: 100%;"></div>
+                  </ytw-thumbnail-overlay-resume-playback-renderer>
+                </div>
+              </ytd-thumbnail>
+            </ytd-video-renderer>
+
+            <ytd-video-renderer id="search-ytw-unwatched">
+              <ytd-thumbnail>
+                <div id="overlays">
+                  <ytw-thumbnail-overlay-resume-playback-renderer class="ytwThumbnailOverlayResumePlaybackRendererHost">
+                    <div class="ytwThumbnailOverlayResumePlaybackRendererThumbnailOverlayResumePlaybackProgress" style="width: 40%;"></div>
+                  </ytw-thumbnail-overlay-resume-playback-renderer>
+                </div>
+              </ytd-thumbnail>
+            </ytd-video-renderer>
+          </div>
+        </ytd-item-section-renderer>
+      </ytd-search>
+    `;
+
+    const effective = computeEffectiveState(
+      normalizeConfig(undefined),
+      { pendingChallenge: null, activeUnlocks: [] },
+      now,
+    );
+
+    applyYouTubeDomRestrictions(
+      document,
+      new URL('https://www.youtube.com/results?search_query=test'),
+      effective,
+    );
+
+    expect(
+      document.getElementById('search-progress-width')?.getAttribute('data-sift-watched-dimmed'),
+    ).toBe('true');
+    expect(
+      document.getElementById('search-progress-scalex')?.getAttribute('data-sift-watched-dimmed'),
+    ).toBe('true');
+    expect(
+      document.getElementById('search-kebab-bem')?.getAttribute('data-sift-watched-dimmed'),
+    ).toBe('true');
+    expect(
+      document.getElementById('search-watched-status')?.getAttribute('data-sift-watched-dimmed'),
+    ).toBe('true');
+
+    expect(
+      document.getElementById('search-hidden-status')?.hasAttribute('data-sift-watched-dimmed'),
+    ).toBe(false);
+    expect(
+      document.getElementById('search-empty-status')?.hasAttribute('data-sift-watched-dimmed'),
+    ).toBe(false);
+    expect(
+      document.getElementById('search-under-threshold')?.hasAttribute('data-sift-watched-dimmed'),
+    ).toBe(false);
+
+    expect(
+      document.getElementById('nested-outer')?.getAttribute('data-sift-watched-dimmed'),
+    ).toBe('true');
+    expect(
+      document.getElementById('nested-inner')?.hasAttribute('data-sift-watched-dimmed'),
+    ).toBe(false);
+    expect(
+      document.getElementById('search-ytw-watched')?.getAttribute('data-sift-watched-dimmed'),
+    ).toBe('true');
+    expect(
+      document.getElementById('search-ytw-unwatched')?.hasAttribute('data-sift-watched-dimmed'),
+    ).toBe(false);
+  });
 });
