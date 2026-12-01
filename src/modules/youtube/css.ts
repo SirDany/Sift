@@ -454,7 +454,7 @@ html[${ROOT_ATTRS.cleanSearchResults}="true"]:not([${ROOT_ATTRS.subsList}="true"
 ) {
   display: grid !important;
   grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)) !important;
-  gap: 24px 20px !important;
+  gap: 40px 20px !important;
   align-items: stretch !important;
 }
 
@@ -512,8 +512,8 @@ html[${ROOT_ATTRS.cleanSearchResults}="true"]:not([${ROOT_ATTRS.subsList}="true"
   display: flex !important;
   flex-direction: column !important;
   align-items: stretch !important;
-  justify-content: space-between !important;
-  gap: 10px !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
   width: 100% !important;
   min-width: 0 !important;
 }
@@ -613,8 +613,38 @@ html[${ROOT_ATTRS.subsTitleFirst}="true"][${ROOT_ATTRS.cleanSearchResults}="true
 ) :is(#dismissible.ytd-rich-grid-media, ytd-grid-video-renderer #dismissible, yt-lockup-view-model > div) {
   display: flex !important;
   flex-direction: column-reverse !important;
+  justify-content: flex-start !important;
   align-items: stretch !important;
   gap: 8px !important;
+}
+
+/* Keep each title glued to its own thumbnail and push the next card clearly away. */
+:is(
+  ${subsTitleFirstGridBrowseScopes}
+) :is(#dismissible.ytd-rich-grid-media > #details, ytd-grid-video-renderer #details, ${lockupMetadataSlot}) {
+  margin: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+:is(
+  ${subsTitleFirstGridBrowseScopes}
+) ytd-rich-item-renderer {
+  margin-top: 0 !important;
+  margin-bottom: 44px !important;
+}
+
+:is(
+  ${subsTitleFirstBrowseScopes}
+) :is(ytd-rich-item-renderer, ytd-grid-video-renderer, yt-lockup-view-model) ${titleSelectors},
+html[${ROOT_ATTRS.subsTitleFirst}="true"][${ROOT_ATTRS.cleanSearchResults}="true"] :is(
+  ${searchCardTitles}
+) {
+  max-height: none !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
 }
 
 html[${ROOT_ATTRS.subsTitleFirst}="true"][${ROOT_ATTRS.cleanSearchResults}="true"]:not([${ROOT_ATTRS.subsList}="true"]) :is(
@@ -623,16 +653,19 @@ html[${ROOT_ATTRS.subsTitleFirst}="true"][${ROOT_ATTRS.cleanSearchResults}="true
   display: flex !important;
   flex-direction: column-reverse !important;
   align-items: stretch !important;
-  justify-content: space-between !important;
-  gap: 10px !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
 }
 
 :is(
   ${subsTitleFirstGridBrowseScopes}
 ) :is(ytd-rich-item-renderer ytd-thumbnail, ytd-grid-video-renderer ytd-thumbnail, ${lockupMediaSlot}) {
-  width: 82% !important;
-  max-width: 82% !important;
+  width: 100% !important;
+  max-width: 100% !important;
   min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  align-self: stretch !important;
 }
 
 html[${ROOT_ATTRS.subsTitleFirst}="true"][${ROOT_ATTRS.cleanSearchResults}="true"]:not([${ROOT_ATTRS.subsList}="true"]) :is(
